@@ -20,9 +20,9 @@
   "date": "2026-07-01"
  },
  "fed": {
-  "label": "26 Nov 2026",
+  "label": "27 Nov 2026",
   "freq": "daily",
-  "date": "2026-11-26"
+  "date": "2026-11-27"
  },
  "fedBs": {
   "label": "25 Nov 2026",
@@ -30,14 +30,14 @@
   "date": "2026-11-25"
  },
  "brent": {
-  "label": "27 Nov 2026",
+  "label": "30 Nov 2026",
   "freq": "daily",
-  "date": "2026-11-27"
+  "date": "2026-11-30"
  },
  "us10": {
-  "label": "27 Nov 2026",
+  "label": "30 Nov 2026",
   "freq": "daily",
-  "date": "2026-11-27"
+  "date": "2026-11-30"
  },
  "in10y": {
   "label": "Oct 2026",
@@ -50,9 +50,9 @@
   "date": "2026-10-01"
  },
  "dxy": {
-  "label": "27 Nov 2026",
+  "label": "30 Nov 2026",
   "freq": "daily",
-  "date": "2026-11-27"
+  "date": "2026-11-30"
  },
  "usRes": {
   "label": "25 Nov 2026",
@@ -64,15 +64,15 @@
   "freq": "monthly",
   "date": "2026-11-01",
   "last_day": {
-   "label": "27 Nov",
-   "fii": 1634.33,
-   "dii": -556.42
+   "label": "30 Nov",
+   "fii": 6305.37,
+   "dii": -2305.55
   }
  },
  "inr": {
-  "label": "28 Nov 2026",
+  "label": "30 Nov 2026",
   "freq": "daily",
-  "date": "2026-11-28"
+  "date": "2026-11-30"
  },
  "rbi": {
   "label": "Nov 2026",
@@ -115,29 +115,29 @@
   "date": "2026-11-27"
  },
  "sp": {
-  "label": "27 Nov 2026",
+  "label": "30 Nov 2026",
   "freq": "daily",
-  "date": "2026-11-27"
+  "date": "2026-11-30"
  },
  "ndx": {
-  "label": "27 Nov 2026",
+  "label": "30 Nov 2026",
   "freq": "daily",
-  "date": "2026-11-27"
+  "date": "2026-11-30"
  },
  "gold": {
-  "label": "27 Nov 2026",
+  "label": "30 Nov 2026",
   "freq": "daily",
-  "date": "2026-11-27"
+  "date": "2026-11-30"
  },
  "silver": {
-  "label": "27 Nov 2026",
+  "label": "30 Nov 2026",
   "freq": "daily",
-  "date": "2026-11-27"
+  "date": "2026-11-30"
  },
  "vix": {
-  "label": "27 Nov 2026",
+  "label": "30 Nov 2026",
   "freq": "daily",
-  "date": "2026-11-27"
+  "date": "2026-11-30"
  },
  "inVix": {
   "label": "27 Nov 2026",
