@@ -1,5 +1,5 @@
 # Net monthly FII/FPI equity flows, Rs crore; DII where available.
-# 2014 onwards: NSE provisional cash-market FII/DII data (via tapetide.com monthly reports). Nov 2026 is month-to-date; overwrite at month end.
+# 2014 onwards: NSE provisional cash-market FII/DII data (via tapetide.com monthly reports). From Dec 2026 the dashboard sums its own daily record (data/auto) instead; only fill a month here if the build log says it is incomplete.
 # 2000-2013: SEBI net FII equity investment (depository basis, via equitymaster.com). FII only, no DII. Jul-Aug 2009 left blank (source mislabelled).
 # The two sources measure slightly differently, so compare old and new months with care.
 month,fii_cr,dii_cr
@@ -323,4 +323,4 @@ month,fii_cr,dii_cr
 2026-08,-7531.84,58268.15
 2026-09,-44012.82,76030.29
 2026-10,-45161.71,62220.11
-2026-11,111949.14,-61787.03
+2026-11,135884.24,-57759.68
