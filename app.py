@@ -460,13 +460,17 @@ if ss.view == "Dashboard":
                                  config=CHART_CONFIG, key=f"tr-{k}")
     with right.container(border=True):
         st.subheader("Coming up")
+        today = pd.Timestamp.now(tz="Asia/Kolkata").tz_localize(None).normalize()
         start = pd.Period(m, "M").to_timestamp()
+        if m == months[-1]:  # the latest month: only what is still ahead (today included), so passed events drop off by themselves
+            start = max(start, today)
         nxt = events[events["date"] >= start].sort_values("date").head(8)
         if nxt.empty:
             st.caption("Add dates to data/manual/events.csv to list them here.")
         for _, e in nxt.iterrows():
             tag, note = EVENT_IMPACT.get(str(e.get("type", "")).strip(), ("", ""))
-            st.markdown(f"**{e['date']:%d %b %Y}** · {e['event']}"
+            when = " · **today**" if e["date"].normalize() == today else ""
+            st.markdown(f"**{e['date']:%d %b %Y}**{when} · {e['event']}"
                         + (f"<br><span class='muted' style='font-size:12px'><b>{tag}:</b> {note}</span>" if note else ""),
                         unsafe_allow_html=True)
 
