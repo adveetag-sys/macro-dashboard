@@ -554,57 +554,121 @@ elif ss.view == "Past events":
 
 # ---------- compare ----------
 elif ss.view == "Compare to past events":
-    st.subheader(f"{label_month(m)} compared with five past events")
-    st.caption("Each indicator is labelled tailwind, neutral or headwind for India by the same rules every month. "
-               "The match % blends two things equally: how many indicators carry the same label in both months, and how close the "
-               "actual numbers are (each indicator ranked against its own 25-year history; prices compared by their 6-month % move). "
-               "Run-up = the calm before; worst = the month India was hit hardest. Pick another month at the top to compare it instead.")
+    st.subheader(f"Which past event does {label_month(m)} look like?")
+    st.caption("Match % = half how many indicators carry the same tailwind/headwind label, half how close the actual numbers are "
+               "(each ranked against its own 25-year history). Run-up = the calm before; worst = when India was hit hardest. "
+               "Pick another month at the top to compare it instead.")
+
     score_rows = []
     for ek, e in EVENTS.items():
         r, rs, rn, rl, rv = match_score(m, e["runup"])
         w, ws, wn, wl, wv = match_score(m, e["worst"])
-        score_rows.append(dict(key=ek, name=e["name"], color=e["color"], r=r, rs=rs, rn=rn, rl=rl, rv=rv,
+        score_rows.append(dict(key=ek, name=e["name"], short=e.get("short", e["name"]), color=e["color"], r=r, rs=rs, rn=rn, rl=rl, rv=rv,
                                w=w, ws=ws, wn=wn, wl=wl, wv=wv))
     best = max(score_rows, key=lambda x: max(x["r"], x["w"]))
-    which = "run-up" if best["r"] >= best["w"] else "worst point"
-    with st.container(border=True):
-        st.markdown(f"<p class='cap'>Closest match</p><div class='big' style='font-size:22px'>{best['name']} · {which} "
-                    f"({max(best['r'], best['w']):.0%})</div>", unsafe_allow_html=True)
-    fig = go.Figure()
-    names = [x["name"] for x in score_rows]
-    fig.add_bar(y=names, x=[x["r"] * 100 for x in score_rows], name="Like the run-up", orientation="h", marker_color="#60A5FA",
-                customdata=[f"labels {x['rs']} of {x['rn']} same · numbers {x['rv']:.0%} close" for x in score_rows],
-                hovertemplate="%{y}<br>Run-up: <b>%{x:.0f}%</b><br>%{customdata}<extra></extra>")
-    fig.add_bar(y=names, x=[x["w"] * 100 for x in score_rows], name="Like the worst point", orientation="h", marker_color="#F87171",
-                customdata=[f"labels {x['ws']} of {x['wn']} same · numbers {x['wv']:.0%} close" for x in score_rows],
-                hovertemplate="%{y}<br>Worst: <b>%{x:.0f}%</b><br>%{customdata}<extra></extra>")
-    fig.update_layout(barmode="group", height=330, margin=dict(l=0, r=0, t=10, b=0), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-                      xaxis=dict(range=[0, 100], ticksuffix="%", gridcolor="#1F2A44", fixedrange=True), yaxis=dict(autorange="reversed", fixedrange=True),
-                      dragmode=False, legend=dict(orientation="h", y=1.12), hoverlabel=dict(bgcolor="#111A2E", font=dict(color="#E5E7EB")))
-    st.plotly_chart(fig, width="stretch", config=CHART_CONFIG)
+    if ss.get("cmp_month") != m:  # a new month picked at the top: start from its closest match
+        ss.cmp_month, ss.cmp_event = m, best["key"]
+        ss.cmp_phase = "runup" if best["r"] >= best["w"] else "worst"
 
-    pick = st.radio("Side by side with", list(EVENTS), horizontal=True, format_func=lambda x: EVENTS[x]["name"],
-                    index=list(EVENTS).index(best["key"]))
-    e = EVENTS[pick]
+    def bar(pct, color):
+        return (f"<div style='background:#1F2A44;border-radius:4px;height:8px;margin:2px 0 6px'>"
+                f"<div style='width:{pct:.0%};background:{color};height:8px;border-radius:4px'></div></div>")
+
+    def pick_event(key, phase):
+        ss.cmp_event, ss.cmp_phase = key, phase
+
+    # five event cards with their two scores
+    cards = st.columns(len(score_rows))
+    for col, x in zip(cards, score_rows):
+        chosen = x["key"] == ss.cmp_event
+        with col.container(border=True):
+            st.markdown(f"<div style='font-weight:700;font-size:14px;color:{x['color']}'>{'● ' if chosen else ''}{x['name']}</div>"
+                        f"<div class='muted' style='font-size:12px;margin-top:6px'>Like the run-up <b style='color:#E5E7EB'>{x['r']:.0%}</b></div>{bar(x['r'], '#60A5FA')}"
+                        f"<div class='muted' style='font-size:12px'>Like the worst <b style='color:#E5E7EB'>{x['w']:.0%}</b></div>{bar(x['w'], '#F87171')}",
+                        unsafe_allow_html=True)
+            st.button("Selected" if chosen else "Compare", key=f"cmp-{x['key']}", width="stretch", disabled=chosen,
+                      on_click=pick_event, args=(x["key"], "runup" if x["r"] >= x["w"] else "worst"))
+
+    e = EVENTS[ss.cmp_event]
+    x = next(r for r in score_rows if r["key"] == ss.cmp_event)
+    phase = st.radio("Compare today with", ["runup", "worst"], horizontal=True, key="cmp_phase",
+                     format_func=lambda p: f"Run-up · {label_month(e['runup'])}" if p == "runup" else f"Worst point · {label_month(e['worst'])}")
+    em = e["runup"] if phase == "runup" else e["worst"]
+    score, same_n, n, lab, lev = (x["r"], x["rs"], x["rn"], x["rl"], x["rv"]) if phase == "runup" else (x["w"], x["ws"], x["wn"], x["wl"], x["wv"])
+
+    MARK = {"T": ("▲", "#34D399"), "H": ("▼", "#F87171"), "N": ("●", "#6B7280"), "": ("", "#6B7280")}
 
     def cell(k, month):
-        return f"{fmt(k, val_at(k, month))}<br>{pill(sig_at(k, month))}"
+        sym, col = MARK.get(sig_at(k, month), MARK[""])
+        return f"<span style='color:{col};font-size:11px'>{sym}</span>&nbsp;{fmt(k, val_at(k, month))}"
 
-    html = ["<table style='width:100%;border-collapse:collapse;font-size:14px'>",
-            "<tr style='text-align:left;color:#A3ADBF'><th style='padding:6px'>Indicator</th>"
-            f"<th>Today · {label_month(m)}</th><th>Run-up · {label_month(e['runup'])}</th><th>Worst · {label_month(e['worst'])}</th><th>Same as</th></tr>"]
-    for stage in STAGES:
-        html.append(f"<tr><td colspan=5 style='padding:10px 6px 4px;color:{STAGE_COLOR[stage]};font-weight:700'>{STAGES[stage][1]}</td></tr>")
-        for i in [i for i in INDICATORS if i["stage"] == stage and vals[i["k"]].notna().any()]:
-            k = i["k"]
-            now = sig_at(k, m)
-            same = [lbl for lbl, mo in (("run-up", e["runup"]), ("worst", e["worst"])) if now and sig_at(k, mo) == now and i["rule"]["type"] != "neutral"]
-            html.append(f"<tr style='border-top:1px solid #1F2A44'><td style='padding:6px'>{i['label']}</td><td>{cell(k, m)}</td>"
-                        f"<td>{cell(k, e['runup'])}</td><td>{cell(k, e['worst'])}</td><td class='muted'>{' + '.join(same) or '—'}</td></tr>")
-    html.append("</table>")
+    # scorecard
     with st.container(border=True):
-        st.markdown("".join(html), unsafe_allow_html=True)
-    st.caption("Neutral-only indicators (PMI, GDP, gold, silver) have no label, so they count only in the numbers half of the match %.")
+        a, b = st.columns([2, 3])
+        a.markdown(f"<p class='cap'>{label_month(m)} vs {e['name']} {'run-up' if phase == 'runup' else 'worst point'}</p>"
+                   f"<div style='font-size:46px;font-weight:800;line-height:1;color:{e['color']}'>{score:.0%} <span style='font-size:20px;color:#A3ADBF;font-weight:600'>alike</span></div>",
+                   unsafe_allow_html=True)
+        b.markdown(f"<div style='font-size:13px;margin-top:6px'>Same label (tailwind / headwind): <b>{same_n} of {n}</b> indicators</div>{bar(lab, '#60A5FA')}"
+                   f"<div style='font-size:13px'>Numbers close to {label_month(em)}: <b>{lev:.0%}</b></div>{bar(lev, '#A78BFA')}",
+                   unsafe_allow_html=True)
+
+    # what's different: scored indicators whose label differs, biggest gap first
+    diff, same = [], []
+    for i in INDICATORS:
+        k = i["k"]
+        if i["rule"]["type"] == "neutral" or not vals[k].notna().any():
+            continue
+        s_now, s_then = sig_at(k, m), sig_at(k, em)
+        if not s_now or not s_then:
+            continue
+        gap = abs(RANKS.loc[m, k] - RANKS.loc[em, k]) if (m in RANKS.index and em in RANKS.index and k in RANKS.columns) else np.nan
+        (same if s_now == s_then else diff).append((i, gap))
+    diff.sort(key=lambda t: -(0 if np.isnan(t[1]) else t[1]))
+
+    left, right = st.columns([3, 2])
+    with left.container(border=True):
+        st.markdown(f"<p class='cap'>What's different now · {len(diff)}</p>", unsafe_allow_html=True)
+        rows = ["<table style='width:100%;border-collapse:collapse;font-size:14px'>",
+                f"<tr style='text-align:left;color:#A3ADBF;font-size:12px'><th style='padding:4px'>Indicator</th><th>Today</th>"
+                f"<th>{label_month(em)}</th><th style='width:28%'>How far apart</th></tr>"]
+        for i, gap in diff:
+            k = i["k"]
+            g = 0 if np.isnan(gap) else gap
+            rows.append(f"<tr style='border-top:1px solid #1F2A44'><td style='padding:6px 4px'>{i['label']}</td>"
+                        f"<td style='white-space:nowrap'>{cell(k, m)}</td><td style='white-space:nowrap'>{cell(k, em)}</td>"
+                        f"<td>{bar(g, '#F59E0B')}</td></tr>")
+        rows.append("</table>")
+        st.markdown("".join(rows) if diff else "Nothing: every labelled indicator matches.", unsafe_allow_html=True)
+        st.caption("How far apart = gap between the two readings, each ranked against its own history (full bar = opposite ends).")
+    with right.container(border=True):
+        st.markdown(f"<p class='cap'>Same as then · {len(same)}</p>", unsafe_allow_html=True)
+        chips = "".join(f"<span style='display:inline-block;margin:3px 4px 3px 0;padding:3px 9px;border-radius:999px;"
+                        f"background:#16213A;font-size:13px'><span style='color:{MARK[sig_at(i['k'], m)][1]}'>{MARK[sig_at(i['k'], m)][0]}</span> {i['label']}</span>" for i, _ in same)
+        st.markdown(chips or "None", unsafe_allow_html=True)
+        st.caption("▲ tailwind · ▼ headwind · ● neutral for India, the same in both months. Indicators that are always neutral (PMI, GDP, gold, silver) are left out here.")
+
+    with st.expander(f"Show all {sum(1 for i in INDICATORS if vals[i['k']].notna().any())} indicators"):
+        def half(stages):
+            rows = ["<table style='width:100%;border-collapse:collapse;font-size:13px;line-height:1.25'>",
+                    "<tr style='text-align:left;color:#A3ADBF;font-size:12px'><th style='padding:3px 4px'>Indicator</th>"
+                    f"<th>Today<br><span class='muted' style='font-weight:400'>{label_month(m)}</span></th>"
+                    f"<th>Run-up<br><span class='muted' style='font-weight:400'>{label_month(e['runup'])}</span></th>"
+                    f"<th>Worst<br><span class='muted' style='font-weight:400'>{label_month(e['worst'])}</span></th></tr>"]
+            for stage in stages:
+                rows.append(f"<tr><td colspan=4 style='padding:8px 4px 2px;color:{STAGE_COLOR[stage]};font-weight:700;font-size:12px'>{STAGES[stage][1]}</td></tr>")
+                for i in [i for i in INDICATORS if i["stage"] == stage and vals[i["k"]].notna().any()]:
+                    k = i["k"]
+                    rows.append(f"<tr style='border-top:1px solid #1F2A44'><td style='padding:3px 4px;white-space:nowrap'>{i['label']}</td>"
+                                f"<td style='white-space:nowrap'>{cell(k, m)}</td><td style='white-space:nowrap'>{cell(k, e['runup'])}</td>"
+                                f"<td style='white-space:nowrap'>{cell(k, e['worst'])}</td></tr>")
+            rows.append("</table>")
+            return "".join(rows)
+
+        stage_list = list(STAGES)
+        l2, r2 = st.columns(2)
+        l2.markdown(half(stage_list[:2]), unsafe_allow_html=True)
+        r2.markdown(half(stage_list[2:]), unsafe_allow_html=True)
+        st.caption("▲ tailwind · ▼ headwind · ● neutral for India.")
 
 # ---------- simulator ----------
 else:
