@@ -1,5 +1,5 @@
 {
-  "run_at": "2026-12-04T19:28:45+00:00",
+  "run_at": "2026-12-04T21:59:50+00:00",
   "ok": [
     "payems",
     "unrate",
@@ -11,7 +11,6 @@
     "brent",
     "us10",
     "us2",
-    "vix",
     "usdinr",
     "in10",
     "in10_old",
@@ -35,5 +34,7 @@
     "inr_y",
     "fii_dii"
   ],
-  "failed": {}
+  "failed": {
+    "vix": "VIXCLS: 500 Server Error: Internal Server Error for url: https://api.stlouisfed.org/fred/series/observations?series_id=VIXCLS&api_key=1b2e207977ddc3dd1bd8a3145f07b4aa&file_type=json&observation_start=1995-01-01"
+  }
 }
