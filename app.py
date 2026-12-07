@@ -391,9 +391,9 @@ DASH_CSS = """<style>
 .tile svg{grid-row:2;grid-column:2;align-self:center}
 .tile .w{grid-column:1/3}
 .tile.T{background:#0F3B2A;color:#6EE7B7}.tile.H{background:#46161B;color:#FCA5A5}.tile.N,.tile.X{background:#1A2338;color:#C7CEDB}
-[class*="st-key-tile_"]{position:relative;min-height:64px}
+[class*="st-key-tile_"]{position:relative;min-height:60px}
 [class*="st-key-tile_"] .stMarkdown,[class*="st-key-tile_"] .stElementContainer{margin-bottom:0!important}
-.tile{box-sizing:border-box;height:64px}
+.tile{box-sizing:border-box;height:60px;padding-top:4px!important}
 [class*="st-key-tile_"]:hover .tile{outline:1px solid #64748B}
 [class*="st-key-tile_"] [class*="st-key-pick-"]{position:absolute!important;inset:0!important;z-index:3;width:100%!important;height:100%!important;margin:0!important}
 [class*="st-key-tile_"] [class*="st-key-pick-"] .stButton,[class*="st-key-tile_"] [class*="st-key-pick-"] .stButton>div{width:100%!important;height:100%!important}
@@ -640,7 +640,7 @@ if ss.view == "Dashboard":
             WORD = {"T": "turned a tailwind", "H": "turned a headwind", "N": "went neutral"}
             ICON = {"T": ("▲", "#0F3B2A", "#6EE7B7"), "H": ("▼", "#46161B", "#FCA5A5"), "N": ("●", "#1F2A44", "#C7CEDB")}
             lines = []
-            for _, k, a, b in flips[:4]:
+            for _, k, a, b in flips[:3]:
                 sym, bg, fg = ICON[b]
                 ch = change_txt(k, row_v[k], prev_reading(k, m))
                 lines.append(f"<div class='chg'><span class='ic' style='background:{bg};color:{fg}'>{sym}</span><div>"
@@ -648,7 +648,7 @@ if ss.view == "Dashboard":
                              f"now {short_val(k, row_v[k])}{' · ' + ch if ch and ch != 'flat' else ''}</span></div></div>")
             if not lines:
                 lines.append("<div class='muted' style='font-size:13px'>No indicator changed its label this month.</div>")
-            more = len(flips) - 4
+            more = len(flips) - 3
             if more > 0:
                 lines.append(f"<div class='muted' style='font-size:12px;margin-bottom:4px'>+ {more} more label change{'s' if more > 1 else ''} · see the tiles</div>")
             st.markdown("".join(lines), unsafe_allow_html=True)
@@ -664,6 +664,7 @@ if ss.view == "Dashboard":
                 def go_compare(ek=ek, ph=ph):
                     ss.view, ss.cmp_month, ss.cmp_event, ss.cmp_phase = "Compare to past events", m, ek, ph
 
+                st.markdown("<div style='height:4px'></div>", unsafe_allow_html=True)
                 st.button(f"Most like: {EVENTS[ek].get('short', EVENTS[ek]['name'])} {'run-up' if ph == 'runup' else 'worst point'} · {sc:.0%}  ›",
                           on_click=go_compare, width="stretch", help="Open the Compare page for this event")
 
@@ -680,7 +681,7 @@ if ss.view == "Dashboard":
                     f"<span style='font-weight:400;font-size:12px'><span style='color:#34D399'>▲{nT_}</span> "
                     f"<span style='color:#F87171'>▼{nH_}</span></span></div>"
                     f"<div class='bal'><span style='flex:{nT_};background:#34D399'></span><span style='flex:{nN_};background:#4B5563'></span>"
-                    f"<span style='flex:{nH_};background:#F87171'></span></div>", unsafe_allow_html=True)
+                    f"<span style='flex:{nH_};background:#F87171'></span></div><div style='height:10px'></div>", unsafe_allow_html=True)
                 for r in range(0, len(ks), 2):
                     pair = st.columns(2)
                     for pc, k in zip(pair, ks[r:r + 2]):
