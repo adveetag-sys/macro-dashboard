@@ -92,6 +92,12 @@ If a manual column is empty, India CPI, India 10Y, India GDP and forex reserves 
 
 Committing these files also keeps the scheduled job alive: GitHub pauses schedules in repos with no activity for 60 days.
 
+## The Dashboard tab (one screen)
+Everything fits on one screen, no scrolling:
+- **Top row:** a live Nifty chart (1M / 6M / 1Y / 5Y, with RBI and Fed decision days marked) plus USD/INR, US 10Y and India VIX; the **market weather** gauge (score = tailwinds minus headwinds, compared with last month); **what changed** (indicators whose tailwind/headwind label flipped since last month) and the past event this month looks most like (click to open Compare).
+- **The chain:** four stages of coloured tiles (green = tailwind, red = headwind, grey = neutral). Each tile shows the value, its change since the previous reading, when the number is from, and a 12-month line. The bar under each stage title shows its balance. Click a tile for its full page.
+- **Coming up:** the next five events with a countdown; hover one to see what it moves.
+
 ## How fresh is each number
 - **Market prices are live** while the page is open: Nifty, Bank Nifty, India VIX, USD/INR, S&P 500, Nasdaq 100, VIX, dollar index, US 10Y, Brent, gold and silver come straight from Yahoo Finance and refresh every 5 minutes (Indian prices run about 15 minutes behind). Cards show "· live" and the time. `live.py` does this.
 - **The data files update three times every weekday** (`.github/workflows/update.yml`): 08:47 IST after the US close, 16:17 IST after the Indian close, and 19:47 IST after NSE publishes FII/DII.

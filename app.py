@@ -1,4 +1,5 @@
 """Macro Dashboard: USA -> India.   Run locally with:  streamlit run app.py"""
+import html as _html
 import json
 from pathlib import Path
 
@@ -49,7 +50,7 @@ SIG_STYLE = {"T": ("#0F3B2A", "#6EE7B7"), "H": ("#46161B", "#FCA5A5"), "N": ("#1
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 st.markdown("""<style>
-.block-container{padding-top:1.5rem;max-width:1440px}
+.block-container{padding-top:2.2rem;padding-bottom:1rem;max-width:1500px}
 .pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
 .cap{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#A3ADBF;margin:0}
 .big{font-family:ui-monospace,Menlo,monospace;font-weight:700;font-size:26px;color:#F9FAFB}
@@ -265,31 +266,37 @@ ss.setdefault("month", months[-1])
 ss.setdefault("open", None)
 ss.setdefault("view", "Dashboard")
 
-top_l, top_r = st.columns([3, 2])
-with top_l:
-    if LIVE_AT is not None:
-        live_txt = f"Market prices live from Yahoo Finance, last tick {LIVE_AT:%d %b %H:%M} IST (Indian prices about 15 min behind)"
-    else:
-        live_txt = "Live prices unavailable right now, showing the latest daily closes"
-    st.markdown(f"<p class='cap'>{live_txt} · other data: latest release, dated on each card · files updated {meta.get('built_at', '?')[:10]}</p>",
+VIEWS = ["Dashboard", "Understand the flow", "Past events", "Compare to past events", "Simulator"]
+VIEW_SHORT = {"Understand the flow": "Flow", "Compare to past events": "Compare"}
+h_title, h_views, h_live, h_year, h_month = st.columns([2.1, 4.4, 2.6, 0.85, 0.85], vertical_alignment="center")
+with h_title:
+    st.markdown(f"<div style='font-size:24px;font-weight:800;line-height:1.1'>USA → India</div>"
+                f"<div class='muted' style='font-size:12px'>Macro dashboard · {label_month(ss.month)} · files {meta.get('built_at', '?')[:10]}</div>",
                 unsafe_allow_html=True)
-    if st.button("↻ Refresh prices", help="Prices refresh by themselves every 5 minutes; this fetches them now"):
+with h_views:
+    ss.view = st.radio("View", VIEWS, horizontal=True, label_visibility="collapsed", format_func=lambda v: VIEW_SHORT.get(v, v),
+                       index=VIEWS.index(ss.view) if ss.view in VIEWS else 0)
+with h_live:
+    lt, lb = st.columns([5, 1], vertical_alignment="center")
+    if LIVE_AT is not None:
+        lt.markdown(f"<div style='font-size:12px;line-height:1.3'><span style='color:#34D399'>●</span> Live · {LIVE_AT:%a %d %b, %H:%M} IST"
+                    f"<br><span class='muted' style='font-size:11px'>refreshes every 5 min · Indian prices ~15 min behind</span></div>",
+                    unsafe_allow_html=True)
+    else:
+        lt.markdown("<div style='font-size:12px'><span style='color:#F87171'>●</span> Live prices unavailable"
+                    "<br><span class='muted' style='font-size:11px'>showing latest daily closes</span></div>", unsafe_allow_html=True)
+    if lb.button("↻", help="Prices refresh by themselves every 5 minutes; this fetches them now"):
         live_quotes.clear()
         st.rerun()
-    st.title(f"Macro Dashboard · {label_month(ss.month)}")
-    VIEWS = ["Dashboard", "Understand the flow", "Past events", "Compare to past events", "Simulator"]
-    ss.view = st.radio("View", VIEWS, horizontal=True, label_visibility="collapsed",
-                       index=VIEWS.index(ss.view) if ss.view in VIEWS else 0)
-with top_r:
-    years = sorted({m[:4] for m in months}, reverse=True)
-    c1, c2 = st.columns(2)
-    year = c1.selectbox("Year", years, index=years.index(ss.month[:4]))
-    in_year = [m for m in months if m.startswith(year)]
-    cur_mm = ss.month if ss.month in in_year else in_year[-1]
-    month = c2.selectbox("Month", in_year, index=in_year.index(cur_mm), format_func=lambda m: MONTHS[int(m[5:]) - 1])
-    if month != ss.month:
-        ss.month, ss.open = month, None
-        st.rerun()
+years = sorted({m[:4] for m in months}, reverse=True)
+year = h_year.selectbox("Year", years, index=years.index(ss.month[:4]), label_visibility="collapsed")
+in_year = [m for m in months if m.startswith(year)]
+cur_mm = ss.month if ss.month in in_year else in_year[-1]
+month = h_month.selectbox("Month", in_year, index=in_year.index(cur_mm), format_func=lambda m: MONTHS[int(m[5:]) - 1],
+                          label_visibility="collapsed")
+if month != ss.month:
+    ss.month, ss.open = month, None
+    st.rerun()
 
 m = ss.month
 row_v, row_s = vals.loc[m], sigs.loc[m]
@@ -373,106 +380,300 @@ if ss.open:
     st.stop()
 
 
-# ---------- regime snapshot ----------
-def most_like(m):
-    z = (vals - vals.mean()) / vals.std()
-    idx = months.index(m)
-    best, best_d = None, None
-    for j, other in enumerate(months):
-        if abs(j - idx) < 12:
-            continue  # skip the months right around this one
-        diff = (z.loc[other] - z.loc[m]).dropna()
-        if len(diff) < 8:
-            continue
-        d = float((diff ** 2).mean())
-        if best_d is None or d < best_d:
-            best, best_d = other, d
-    if best is None:
-        return None, 0, 0
-    both = [i["k"] for i in INDICATORS if row_s[i["k"]] and sigs.loc[best, i["k"]]]
-    match = sum(row_s[k] == sigs.loc[best, k] for k in both)
-    return best, match, len(both)
+# ---------- dashboard (one screen) ----------
+DASH_CSS = """<style>
+.st-key-dash [data-testid="stVerticalBlock"]{gap:.45rem}
+.st-key-dash [data-testid="stHorizontalBlock"]{gap:.5rem}
+.tile{border-radius:10px;padding:5px 8px 4px;display:grid;grid-template-columns:minmax(0,1fr) 42px;column-gap:4px;line-height:1.25;min-height:60px}
+.tile .n{font-size:11.5px;grid-column:1/3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.95}
+.tile .v{font-size:14px;font-weight:700;white-space:nowrap;font-family:ui-monospace,Menlo,monospace;overflow:hidden;text-overflow:ellipsis}
+.tile .w{font-size:10.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile svg{grid-row:2;grid-column:2;align-self:center}
+.tile .w{grid-column:1/3}
+.tile.T{background:#0F3B2A;color:#6EE7B7}.tile.H{background:#46161B;color:#FCA5A5}.tile.N,.tile.X{background:#1A2338;color:#C7CEDB}
+[class*="st-key-tile_"]{position:relative}
+[class*="st-key-tile_"]:hover .tile{outline:1px solid #64748B}
+[class*="st-key-tile_"] .stButton{position:absolute;inset:0;z-index:3}
+[class*="st-key-tile_"] .stButton button{width:100%;height:100%;opacity:0;cursor:pointer}
+.sthead{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;font-weight:700}
+.bal{display:flex;height:4px;border-radius:2px;overflow:hidden;margin:4px 0 2px}
+.chip{font-size:10.5px;padding:1px 7px;border-radius:999px;background:#1F2A44;color:#C7CEDB;margin-left:4px}
+.ev{position:relative;padding-left:18px;margin-bottom:9px;font-size:12.5px;line-height:1.35}
+.ev .dot{position:absolute;left:0;top:4px;width:10px;height:10px;border-radius:50%}
+.chg{display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.3;margin-bottom:7px}
+.chg .ic{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+</style>"""
+
+
+def change_txt(k, now, prev):
+    """Change since last month, in the indicator's own units (% for prices, points for rates)."""
+    if pd.isna(now) or pd.isna(prev):
+        return ""
+    if k in TREND or IND[k]["rule"].get("pct"):
+        if not prev:
+            return ""
+        p = (now / prev - 1) * 100
+        return "flat" if abs(p) < 0.05 else f"{'▲' if p > 0 else '▼'} {abs(p):.1f}%"
+    d = now - prev
+    if abs(d) < 1e-9:
+        return "flat"
+    s = fmt(k, abs(d)).replace("+", "").replace(" lakh cr", " L cr")
+    if s.endswith("%") and k != "cad":
+        s = s[:-1]
+    return f"{'▲' if d > 0 else '▼'} {s}"
+
+
+def spark_svg(s, w=42, h=20):
+    s = s.dropna()
+    if len(s) < 3:
+        return f"<svg width='{w}' height='{h}'></svg>"
+    lo, hi = float(s.min()), float(s.max())
+    r = (hi - lo) or 1
+    pts = " ".join(f"{i * w / (len(s) - 1):.1f},{h - 2 - (v - lo) / r * (h - 4):.1f}" for i, v in enumerate(s.values))
+    return (f"<svg width='{w}' height='{h}' viewBox='0 0 {w} {h}'><polyline fill='none' stroke='currentColor' "
+            f"stroke-width='1.5' stroke-linejoin='round' points='{pts}'/></svg>")
+
+
+def short_val(k, v):
+    """Tile-sized value: same number, shorter units."""
+    if pd.isna(v):
+        return "—"
+    if k == "fii":
+        sign = "+" if v >= 0 else "−"
+        return f"{sign}₹{abs(v) / 1000:.1f}k cr" if abs(v) >= 10000 else f"{sign}₹{abs(v):,.0f}cr"
+    if k in ("inLiq", "inDur"):
+        return f"₹{v:+.1f}L"
+    return fmt(k, v).replace(" pts", "")
+
+
+def prev_reading(k, month):
+    """The reading before the one shown for `month` (monthly and quarterly data repeat until the next release)."""
+    def src(mm):
+        a = asof.loc[mm, k] if (k in asof.columns and mm in asof.index) else ""
+        return a or mm
+    cur, i = src(month), months.index(month) - 1
+    while i >= 0:
+        if src(months[i]) != cur:
+            return vals.loc[months[i], k]
+        i -= 1
+    return np.nan
+
+
+@st.cache_data(show_spinner=False)
+def nifty_daily(stamp):
+    p = Path("data/raw/nifty.csv")
+    return sim.load_daily(p) if p.exists() else pd.Series(dtype=float)
+
+
+def score_of(month):
+    s = sigs.loc[month] if month in sigs.index else pd.Series(dtype=str)
+    return int((s == "T").sum()), int((s == "H").sum())
 
 
 if ss.view == "Dashboard":
-    counts = row_s.value_counts()
-    heads = [IND[k]["label"] for k in row_s.index if row_s[k] == "H"]
-    tails = [IND[k]["label"] for k in row_s.index if row_s[k] == "T"]
-    like, match, both = most_like(m)
-    with st.container(border=True):
-        st.markdown(f"<p class='cap'>Regime snapshot · {label_month(m)}</p>", unsafe_allow_html=True)
-        st.markdown(f"**Headwinds:** {', '.join(heads[:6]) or 'none'}  \n**Tailwinds:** {', '.join(tails[:6]) or 'none'}")
-        a, b, c, d = st.columns([1, 1, 1, 2])
-        a.markdown(f"<span style='color:#34D399;font-size:22px;font-weight:700'>▲ {counts.get('T', 0)}</span> tailwinds", unsafe_allow_html=True)
-        b.markdown(f"<span style='color:#F87171;font-size:22px;font-weight:700'>▼ {counts.get('H', 0)}</span> headwinds", unsafe_allow_html=True)
-        c.markdown(f"<span style='color:#C7CEDB;font-size:22px;font-weight:700'>● {counts.get('N', 0)}</span> neutral", unsafe_allow_html=True)
-        if like:
-            d.markdown(f"Most like: **{label_month(like)}** <span class='muted'>({match} of {both} signals match)</span>", unsafe_allow_html=True)
-
-    # ---------- key market pulse ----------
-    cols = st.columns(3)
+    st.markdown(DASH_CSS, unsafe_allow_html=True)
     idx = months.index(m)
+    prev_m = months[idx - 1] if idx else m
     window = months[max(0, idx - 11): idx + 1]
-    for col, pair in zip(cols, PULSE):
-        with col.container(border=True):
-            for k in pair:
-                note = asof_note(k, m)
-                st.markdown(f"<p class='cap'>{IND[k]['label']}{' · ' + note if note else ''}</p><div class='rowline'><span class='big'>{fmt(k, row_v[k])}</span>{pill(row_s[k])}</div>",
-                            unsafe_allow_html=True)
-                s12 = vals.loc[window, k]
-                if s12.notna().sum() > 2:
-                    st.plotly_chart(sparkline(s12, STAGE_COLOR[IND[k]["stage"]], k=k), width="stretch", config=CHART_CONFIG, key=f"sp-{k}")
-                st.button("Open", key=f"pulse-{k}", on_click=open_page, args=(k,))
+    latest = m == months[-1]
+    today = pd.Timestamp.now(tz="Asia/Kolkata").tz_localize(None).normalize()
 
-    # ---------- transmission chain ----------
-    st.subheader("Transmission chain")
-    st.caption("Change flows left to right. Open any row for its full page.")
-    cols = st.columns(4)
-    for col, (stage, (num, title, note)) in zip(cols, STAGES.items()):
-        with col.container(border=True):
-            st.markdown(f"<div class='stagehead' style='border-color:{STAGE_COLOR[stage]}'><b>{num} · {title}</b><br><span class='muted'>{note}</span></div>",
-                        unsafe_allow_html=True)
-            rows = [i for i in INDICATORS if i["stage"] == stage and vals[i["k"]].notna().any()]  # hide rows with no data at all
+    with st.container(key="dash"):
+        # ----- hero row: Nifty chart · market weather · what changed -----
+        c_hero, c_gauge, c_news = st.columns([2.15, 1, 1.35])
+        with c_hero.container(border=True, height=292):
+            nd = nifty_daily(stamp).copy()
+            if latest and "nifty" in LIVE:
+                lv, lts = LIVE["nifty"]
+                day = pd.Timestamp(lts.date())
+                if nd.empty or day >= nd.index[-1]:
+                    nd.loc[day] = lv
+                    nd = nd.sort_index()
+            end = nd.index[-1] if latest or nd.empty else min(nd.index[-1], pd.Period(m, "M").to_timestamp("M"))
+            nd = nd[nd.index <= end]
+            top_a, top_b = st.columns([1.25, 1], vertical_alignment="top")
+            if len(nd) > 2:
+                last, prev_close = nd.iloc[-1], nd.iloc[-2]
+                mon_base = nd[nd.index < pd.Timestamp(end.year, end.month, 1)]
+                yr_base = nd[nd.index <= end - pd.DateOffset(years=1)]
+                d_pct = (last / prev_close - 1) * 100
+                m_pct = (last / mon_base.iloc[-1] - 1) * 100 if len(mon_base) else np.nan
+                y_pct = (last / yr_base.iloc[-1] - 1) * 100 if len(yr_base) else np.nan
+                col = "#34D399" if d_pct >= 0 else "#F87171"
+                day_lbl = "today" if latest else f"on {end:%d %b}"
+                top_a.markdown(
+                    f"<p class='cap'>Nifty 50{' · live' if latest and 'nifty' in LIVE else ''}</p>"
+                    f"<div style='font-size:28px;font-weight:800;line-height:1.1;font-family:ui-monospace,Menlo,monospace'>{last:,.0f} "
+                    f"<span style='font-size:14px;color:{col}'>{'▲' if d_pct >= 0 else '▼'} {abs(d_pct):.1f}% {day_lbl}</span></div>"
+                    f"<div class='muted' style='font-size:12px'>{m_pct:+.1f}% this month · {y_pct:+.1f}% over 1 year</div>",
+                    unsafe_allow_html=True)
+            mini = "".join(f"<div style='text-align:right'><div class='muted' style='font-size:11px'>{IND[k]['label']}</div>"
+                           f"<div style='font-size:15px;font-weight:700;font-family:ui-monospace,Menlo,monospace'>{short_val(k, row_v[k])}</div></div>"
+                           for k in ("inr", "us10", "inVix"))
+            with top_b:
+                rng = st.segmented_control("Range", ["1M", "6M", "1Y", "5Y"], default="1Y", key="hero_range",
+                                           label_visibility="collapsed") or "1Y"
+                st.markdown(f"<div style='display:flex;gap:14px;justify-content:flex-end'>{mini}</div>", unsafe_allow_html=True)
+            span = {"1M": pd.DateOffset(months=1), "6M": pd.DateOffset(months=6), "1Y": pd.DateOffset(years=1), "5Y": pd.DateOffset(years=5)}[rng]
+            sd = nd[nd.index >= end - span]
+            if len(sd) > 2:
+                up = sd.iloc[-1] >= sd.iloc[0]
+                lc = "#34D399" if up else "#F87171"
+                fig = go.Figure(go.Scatter(x=sd.index, y=sd.values, mode="lines", line=dict(color=lc, width=2), fill="tozeroy",
+                                           fillcolor="rgba(52,211,153,0.10)" if up else "rgba(248,113,113,0.10)",
+                                           hovertemplate="%{x|%d %b %Y}<br><b>%{y:,.0f}</b><extra></extra>"))
+                # policy decisions inside the window: RBI (amber) and Fed (blue)
+                past = events[(events["date"] >= sd.index[0]) & (events["date"] <= sd.index[-1])]
+                for _, e in past.iterrows():
+                    t = str(e.get("type", "")).strip()
+                    if t in ("rbi", "fomc"):
+                        c = "#FBBF24" if t == "rbi" else "#60A5FA"
+                        fig.add_vline(x=e["date"], line=dict(color=c, width=1, dash="dot"))
+                        fig.add_annotation(x=e["date"], y=1, yref="paper", text=f"{'RBI' if t == 'rbi' else 'Fed'} {e['date']:%d %b}",
+                                           showarrow=False, xanchor="right", yanchor="top", font=dict(size=10, color=c))
+                lo, hi = float(sd.min()), float(sd.max())
+                pad = (hi - lo) * 0.08 or 1
+                ax = dict(gridcolor="#1F2A44", fixedrange=True)
+                fig.update_layout(height=170, margin=dict(l=0, r=0, t=4, b=0), paper_bgcolor="rgba(0,0,0,0)",
+                                  plot_bgcolor="rgba(0,0,0,0)", showlegend=False, dragmode=False, hovermode="x",
+                                  hoverlabel=dict(bgcolor="#111A2E", font=dict(color="#E5E7EB", size=12)),
+                                  xaxis=dict(ax, showgrid=False), yaxis=dict(ax, range=[lo - pad, hi + pad], tickformat=",.0f"))
+                st.plotly_chart(fig, width="stretch", config=CHART_CONFIG, key="hero-chart")
+            else:
+                st.caption("No daily Nifty data for this range.")
 
-            def draw(i):
+        with c_gauge.container(border=True, height=292):
+            nT, nH = score_of(m)
+            pT, pH = score_of(prev_m)
+            nN = int((row_s == "N").sum())
+            total = max(nT + nH + nN, 1)
+            score, prev_score = nT - nH, pT - pH
+            ang = np.pi * (1 - (score / total + 1) / 2)  # -total -> left, +total -> right
+            nx, ny = 110 + 62 * np.cos(ang), 112 - 62 * np.sin(ang)
+            mood, mcol = (("Strong tailwind", "#34D399") if score >= 0.35 * total else ("Mild tailwind", "#34D399") if score >= 3
+                          else ("Strong headwind", "#F87171") if score <= -0.35 * total else ("Mild headwind", "#F87171") if score <= -3
+                          else ("Mixed", "#C7CEDB"))
+            trend = "same as" if score == prev_score else ("better than" if score > prev_score else "worse than")
+            st.markdown(
+                f"<p class='cap'>Market weather for India</p>"
+                f"<div style='text-align:center'><svg viewBox='0 0 220 124' width='100%' style='max-width:220px'>"
+                f"<path d='M22 112 A88 88 0 0 1 66 36' fill='none' stroke='#F87171' stroke-width='14' stroke-linecap='round' opacity='.75'/>"
+                f"<path d='M74 31 A88 88 0 0 1 146 31' fill='none' stroke='#6B7280' stroke-width='14' stroke-linecap='round' opacity='.7'/>"
+                f"<path d='M154 36 A88 88 0 0 1 198 112' fill='none' stroke='#34D399' stroke-width='14' stroke-linecap='round' opacity='.75'/>"
+                f"<line x1='110' y1='112' x2='{nx:.1f}' y2='{ny:.1f}' stroke='#E5E7EB' stroke-width='4' stroke-linecap='round'/>"
+                f"<circle cx='110' cy='112' r='7' fill='#E5E7EB'/>"
+                f"</svg>"
+                f"<div style='font-size:19px;font-weight:800;color:{mcol};margin-top:-2px'>{score:+d} · {mood}</div>"
+                f"<div style='font-size:13px;margin-top:2px'><span style='color:#34D399'>▲ {nT} tailwinds</span> · "
+                f"<span style='color:#F87171'>▼ {nH} headwinds</span> · <span style='color:#C7CEDB'>● {nN}</span></div>"
+                f"<div class='muted' style='font-size:12px;margin-top:4px'>{trend} {label_month(prev_m)} ({prev_score:+d})</div>"
+                f"<div class='muted' style='font-size:11px;margin-top:2px'>score = tailwinds − headwinds</div></div>",
+                unsafe_allow_html=True)
+
+        with c_news.container(border=True, height=292):
+            st.markdown(f"<p class='cap' style='margin-bottom:8px'>What changed since {label_month(prev_m)}</p>", unsafe_allow_html=True)
+            flips = []
+            for i in INDICATORS:
                 k = i["k"]
-                a, b = st.columns([5, 1])
-                note = asof_note(k, m)
-                a.markdown(f"<div class='rowline'><span>{i['label']}</span><b>{fmt(k, row_v[k])}</b></div>{pill(row_s[k])}"
-                           + (f" <span class='muted' style='font-size:12px'>{note}</span>" if note else ""), unsafe_allow_html=True)
-                b.button("›", key=f"row-{k}", on_click=open_page, args=(k,), help=f"Open {i['label']}")
+                if i["rule"]["type"] == "neutral":
+                    continue
+                a, b = sig_at(k, prev_m), row_s[k]
+                if a and b and a != b:
+                    weight = 2 if "N" not in (a, b) else 1  # a full swing (tailwind <-> headwind) first
+                    flips.append((weight, k, a, b))
+            flips.sort(key=lambda t: -t[0])
+            WORD = {"T": "turned a tailwind", "H": "turned a headwind", "N": "went neutral"}
+            ICON = {"T": ("▲", "#0F3B2A", "#6EE7B7"), "H": ("▼", "#46161B", "#FCA5A5"), "N": ("●", "#1F2A44", "#C7CEDB")}
+            lines = []
+            for _, k, a, b in flips[:4]:
+                sym, bg, fg = ICON[b]
+                ch = change_txt(k, row_v[k], prev_reading(k, m))
+                lines.append(f"<div class='chg'><span class='ic' style='background:{bg};color:{fg}'>{sym}</span><div>"
+                             f"<b>{IND[k]['label']}</b> {WORD[b]}<br><span class='muted' style='font-size:12px'>"
+                             f"now {short_val(k, row_v[k])}{' · ' + ch if ch and ch != 'flat' else ''}</span></div></div>")
+            if not lines:
+                lines.append("<div class='muted' style='font-size:13px'>No indicator changed its label this month.</div>")
+            more = len(flips) - 4
+            if more > 0:
+                lines.append(f"<div class='muted' style='font-size:12px;margin-bottom:4px'>+ {more} more label change{'s' if more > 1 else ''} · see the tiles</div>")
+            st.markdown("".join(lines), unsafe_allow_html=True)
+            best = None
+            for ek, e in EVENTS.items():
+                for ph in ("runup", "worst"):
+                    sc = match_score(m, e[ph])[0]
+                    if best is None or sc > best[0]:
+                        best = (sc, ek, ph)
+            if best:
+                sc, ek, ph = best
 
-            for i in rows:
-                draw(i)
+                def go_compare(ek=ek, ph=ph):
+                    ss.view, ss.cmp_month, ss.cmp_event, ss.cmp_phase = "Compare to past events", m, ek, ph
 
-    # ---------- trends + coming up ----------
-    left, right = st.columns([2, 1])
-    with left.container(border=True):
-        st.subheader("Trends · 1 year")
-        tc = st.columns(3)
-        for col, k in zip(tc, TRENDS):
-            s12 = vals.loc[window, k]
-            chg = (s12.iloc[-1] / s12.dropna().iloc[0] - 1) * 100 if s12.notna().sum() > 1 else np.nan
-            col.markdown(f"<p class='cap'>{IND[k]['label']}</p><span class='big' style='font-size:20px'>{fmt(k, row_v[k])}</span> "
-                         f"<span class='muted'>{'' if np.isnan(chg) else f'{chg:+.1f}%'}</span>", unsafe_allow_html=True)
-            if s12.notna().sum() > 2:
-                col.plotly_chart(sparkline(s12, STAGE_COLOR[IND[k]["stage"]], height=160, k=k), width="stretch",
-                                 config=CHART_CONFIG, key=f"tr-{k}")
-    with right.container(border=True):
-        st.subheader("Coming up")
-        today = pd.Timestamp.now(tz="Asia/Kolkata").tz_localize(None).normalize()
-        start = pd.Period(m, "M").to_timestamp()
-        if m == months[-1]:  # the latest month: only what is still ahead (today included), so passed events drop off by themselves
-            start = max(start, today)
-        nxt = events[events["date"] >= start].sort_values("date").head(8)
-        if nxt.empty:
-            st.caption("Add dates to data/manual/events.csv to list them here.")
-        for _, e in nxt.iterrows():
-            tag, note = EVENT_IMPACT.get(str(e.get("type", "")).strip(), ("", ""))
-            when = " · **today**" if e["date"].normalize() == today else ""
-            st.markdown(f"**{e['date']:%d %b %Y}**{when} · {e['event']}"
-                        + (f"<br><span class='muted' style='font-size:12px'><b>{tag}:</b> {note}</span>" if note else ""),
-                        unsafe_allow_html=True)
+                st.button(f"Most like: {EVENTS[ek].get('short', EVENTS[ek]['name'])} {'run-up' if ph == 'runup' else 'worst point'} · {sc:.0%}  ›",
+                          on_click=go_compare, width="stretch", help="Open the Compare page for this event")
+
+        # ----- the chain: four stages of tiles + coming up -----
+        cols = st.columns([1, 1, 1, 1, 0.9])
+        for col, (stage, (num, title, note)) in zip(cols, STAGES.items()):
+            with col:
+                ks = [i["k"] for i in INDICATORS if i["stage"] == stage and vals[i["k"]].notna().any()]
+                nT_ = sum(row_s[k] == "T" for k in ks)
+                nH_ = sum(row_s[k] == "H" for k in ks)
+                nN_ = len(ks) - nT_ - nH_
+                st.markdown(
+                    f"<div class='sthead'><span><span style='color:{STAGE_COLOR[stage]}'>●</span> {num} · {title}</span>"
+                    f"<span style='font-weight:400;font-size:12px'><span style='color:#34D399'>▲{nT_}</span> "
+                    f"<span style='color:#F87171'>▼{nH_}</span></span></div>"
+                    f"<div class='bal'><span style='flex:{nT_};background:#34D399'></span><span style='flex:{nN_};background:#4B5563'></span>"
+                    f"<span style='flex:{nH_};background:#F87171'></span></div>", unsafe_allow_html=True)
+                for r in range(0, len(ks), 2):
+                    pair = st.columns(2)
+                    for pc, k in zip(pair, ks[r:r + 2]):
+                        with pc.container(key=f"tile_{k}"):
+                            sgn = row_s[k] or "X"
+                            if k == "fii" and latest and LATEST.get("fii", {}).get("last_day"):
+                                d = LATEST["fii"]["last_day"]
+                                sub = f"{d['label']}: {'+' if d['fii'] >= 0 else '−'}₹{abs(d['fii']):,.0f} cr"
+                            else:
+                                ch = change_txt(k, row_v[k], prev_reading(k, m))
+                                when = short_asof(k, m)
+                                sub = " · ".join(x for x in (ch, when) if x)
+                            note_ = asof_note(k, m)
+                            tip = f"{IND[k]['label']}: {SIG_TEXT.get(row_s[k], '')} for India{' · ' + note_ if note_ else ''}. Click to open."
+                            st.markdown(f"<div class='tile {sgn}' title='{_html.escape(tip, quote=True)}'><span class='n'>{IND[k]['label']}</span>"
+                                        f"<span class='v'>{short_val(k, row_v[k])}</span>{spark_svg(vals.loc[window, k])}"
+                                        f"<span class='w'>{sub or '&nbsp;'}</span></div>", unsafe_allow_html=True)
+                            st.button("Open", key=f"open-{k}", on_click=open_page, args=(k,))
+
+        with cols[4].container(border=True, height=372):
+            start = pd.Period(m, "M").to_timestamp()
+            if latest:  # the latest month: only what is still ahead (today included), so passed events drop off by themselves
+                start = max(start, today)
+            nxt = events[events["date"] >= start].sort_values("date").head(5)
+            DOT = {"fomc": "#F87171", "rbi": "#F87171", "us_cpi": "#FBBF24", "in_cpi": "#FBBF24", "us_jobs": "#FBBF24",
+                   "budget": "#F87171", "in_gdp": "#A78BFA", "pmi": "#A78BFA", "tax": "#6B7280"}
+            html = ["<div class='sthead' style='margin-bottom:10px'>Coming up</div>"]
+            if nxt.empty:
+                html.append("<div class='muted' style='font-size:12px'>Add dates to data/manual/events.csv to list them here.</div>")
+            for _, e in nxt.iterrows():
+                t = str(e.get("type", "")).strip()
+                tag, note_ = EVENT_IMPACT.get(t, ("", ""))
+                days = (e["date"].normalize() - today).days
+                if days == 0:
+                    chip = "<span class='chip' style='background:#46161B;color:#FCA5A5'>today</span>"
+                elif days == 1:
+                    chip = "<span class='chip' style='background:#46161B;color:#FCA5A5'>tomorrow</span>"
+                elif 1 < days <= 7:
+                    chip = f"<span class='chip'>in {days} days</span>"
+                else:
+                    chip = ""
+                name = str(e["event"]).replace(" (expected)", "*")
+                html.append(f"<div class='ev' title='{_html.escape((tag + ": " + note_) if note_ else "", quote=True)}'><span class='dot' style='background:{DOT.get(t, '#6B7280')}'></span>"
+                            f"<b>{e['date']:%a %d %b}</b>{chip}<br>{name}</div>")
+            html.append("<div class='muted' style='font-size:11px;line-height:1.45;margin-top:6px;border-top:1px solid #1F2A44;padding-top:6px'>"
+                        "Hover an event for what it moves<br>Tiles: colour = good / bad for India · ▲▼ = change vs previous reading · "
+                        "line = 12 months · click to open</div>")
+            st.markdown("".join(html), unsafe_allow_html=True)
 
 # ---------- flow view ----------
 elif ss.view == "Understand the flow":
