@@ -71,8 +71,8 @@ def load_daily(name, spec):
 
 
 def frequency(s):
-    gap = s.index.to_series().diff().dt.days.tail(20).median()
-    return "daily" if gap <= 4 else "weekly" if gap <= 10 else "monthly" if gap <= 45 else "quarterly"
+    gap = s.index.to_series().diff().dt.days.tail(8).median()  # recent spacing (a weekly record can extend a monthly history)
+    return "daily" if gap <= 4 else "weekly" if gap <= 10 else "fortnightly" if gap <= 20 else "monthly" if gap <= 45 else "quarterly"
 
 
 def latest_dates(raw, asof_row):
@@ -142,6 +142,10 @@ def load_raw_monthly() -> pd.DataFrame:
             continue
         DAILY[name] = s
         monthly = getattr(s.resample("ME"), spec.get("agg", "last"))()
+        if spec.get("min_days"):  # an average needs enough days; the current month counts as month-to-date
+            thin = s.resample("ME").count() < spec["min_days"]
+            thin.iloc[-1] = False
+            monthly[thin] = np.nan
         monthly.index = monthly.index.to_period("M")
         out[name] = monthly.reindex(months)
     auto = auto_flows_monthly()
@@ -151,7 +155,7 @@ def load_raw_monthly() -> pd.DataFrame:
             out[col] = a.combine_first(out[col])  # a complete automatic month replaces the manual figure
     UNFILLED.update({c: out[c].copy() for c in out.columns})
     # quarterly / slow series: carry the last known value forward a few months
-    for col in ["gdp_us", "cad_in", "repo", "pmi_us", "pmi_in", "liq", "dliq"]:
+    for col in ["gdp_us", "cad_in", "repo", "pmi_us", "pmi_in", "liq", "dliq", "dliq_d"]:
         out[col] = out[col].ffill(limit=3)
     return out
 

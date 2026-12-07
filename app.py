@@ -107,7 +107,7 @@ if LIVE and months:
         vals.loc[_last, _k] = _v
         LATEST[_k] = {"label": _ts.strftime("%d %b, %H:%M IST").lstrip("0"), "freq": "live", "date": _ts.strftime("%Y-%m-%d")}
         _changed.append(_k)
-    if "us10" in _changed and "in10y" in vals.columns:  # the India-US gap moves with the US 10Y
+    if {"us10", "in10y"} & set(_changed) and "in10y" in vals.columns:  # the India-US gap moves with both 10Y yields
         vals.loc[_last, "gap"] = vals.loc[_last, "in10y"] - vals.loc[_last, "us10"]
         _changed.append("gap")
     for _k in _changed:  # re-label the latest month with the live value
@@ -134,14 +134,14 @@ LIVE_FREQ = "live while the page is open (daily history)"
 FREQ = {  # how often each indicator's own data really updates (the topic's freq covers several indicators)
     "usJobs": "monthly", "usCpi": "monthly", "pmi": "monthly", "gdp": "quarterly",
     "fed": "daily (the rate itself changes at the 8 Fed meetings a year)", "fedBs": "weekly", "usRes": "weekly",
-    "in10y": "monthly", "gap": "US side live, India side monthly", "fii": "daily, shown as the month's total",
-    "rbi": "at RBI policy meetings, about 6 a year", "inCpi": "monthly", "fx": "weekly, shown monthly",
-    "inLiq": "daily, typed in monthly", "inDur": "fortnightly", "inGdp": "quarterly", "cad": "quarterly",
+    "in10y": "daily", "gap": "live (both yields)", "fii": "daily, shown as the month's total",
+    "rbi": "at RBI policy meetings, about 6 a year", "inCpi": "monthly", "fx": "weekly (RBI, every Friday)",
+    "inLiq": "daily (RBI money market operations), shown as the month's average", "inDur": "about every two weeks (RBI money market operations)", "inGdp": "quarterly", "cad": "quarterly",
 }
 
 
 def freq_of(k):
-    return LIVE_FREQ if k in live.TICKERS else FREQ.get(k, TOPICS[IND[k]["topic"]]["freq"])
+    return LIVE_FREQ if (k in live.TICKERS or k in live.CNBC) else FREQ.get(k, TOPICS[IND[k]["topic"]]["freq"])
 
 
 def short_asof(k, month):
@@ -151,7 +151,7 @@ def short_asof(k, month):
     x = LATEST[k]
     if x["freq"] == "live":
         return "live"
-    if x["freq"] in ("daily", "weekly"):
+    if x["freq"] in ("daily", "weekly", "fortnightly"):
         return pd.Timestamp(x["date"]).strftime("%d %b").lstrip("0")
     return x["label"].split(" ")[0]
 
@@ -319,7 +319,7 @@ def detail_page(k):
         st.write(info.get("what", t["what"]))
         st.markdown("<p class='cap'>Where it comes from</p>", unsafe_allow_html=True)
         st.write(info.get("source", "") + (f" While the page is open, the latest value comes live from Yahoo Finance ({live.TICKERS[k]}), "
-                                           "refreshed every 5 minutes." if k in live.TICKERS else ""))
+                                           "refreshed every 5 minutes." if k in live.TICKERS else " While the page is open, the latest value comes live from CNBC's quote feed, refreshed every 5 minutes." if k in live.CNBC else ""))
     with c[1].container(border=True):
         st.markdown("<p class='cap'>How to read it</p>", unsafe_allow_html=True)
         st.write(info.get("read", t["how"]))
@@ -391,10 +391,14 @@ DASH_CSS = """<style>
 .tile svg{grid-row:2;grid-column:2;align-self:center}
 .tile .w{grid-column:1/3}
 .tile.T{background:#0F3B2A;color:#6EE7B7}.tile.H{background:#46161B;color:#FCA5A5}.tile.N,.tile.X{background:#1A2338;color:#C7CEDB}
-[class*="st-key-tile_"]{position:relative}
+[class*="st-key-tile_"]{position:relative;min-height:64px}
+[class*="st-key-tile_"] .stMarkdown,[class*="st-key-tile_"] .stElementContainer{margin-bottom:0!important}
+.tile{box-sizing:border-box;height:64px}
 [class*="st-key-tile_"]:hover .tile{outline:1px solid #64748B}
-[class*="st-key-tile_"] .stButton{position:absolute;inset:0;z-index:3}
-[class*="st-key-tile_"] .stButton button{width:100%;height:100%;opacity:0;cursor:pointer}
+[class*="st-key-tile_"] [class*="st-key-pick-"]{position:absolute!important;inset:0!important;z-index:3;width:100%!important;height:100%!important;margin:0!important}
+[class*="st-key-tile_"] [class*="st-key-pick-"] .stButton,[class*="st-key-tile_"] [class*="st-key-pick-"] .stButton>div{width:100%!important;height:100%!important}
+[class*="st-key-tile_"] [class*="st-key-pick-"] button{width:100%!important;height:100%!important;min-height:0;opacity:0;cursor:pointer;padding:0}
+.tile.sel{outline:2px solid #E5E7EB;outline-offset:-1px}
 .sthead{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;font-weight:700}
 .bal{display:flex;height:4px;border-radius:2px;overflow:hidden;margin:4px 0 2px}
 .chip{font-size:10.5px;padding:1px 7px;border-radius:999px;background:#1F2A44;color:#C7CEDB;margin-left:4px}
@@ -459,10 +463,42 @@ def prev_reading(k, month):
     return np.nan
 
 
+# indicators that have a daily (or weekly) history behind the monthly table: raw file and scale
+HERO_DAILY = {"nifty": ("nifty", 1), "bank": ("bank", 1), "sp": ("sp", 1), "ndx": ("ndx", 1), "gold": ("gold", 1),
+              "silver": ("silver", 1), "dxy": ("dxy", 1), "inVix": ("invix", 1), "vix": ("vix", 1), "brent": ("brent", 1),
+              "us10": ("us10", 1), "inr": ("usdinr", 1), "fed": ("dff", 1), "fedBs": ("walcl", 1e-6), "usRes": ("wresbal", 1e-6),
+              "in10y": ("in10", 1), "fx": ("fx_in", 1e-3), "inLiq": ("liq_d", 1)}
+
+
 @st.cache_data(show_spinner=False)
-def nifty_daily(stamp):
-    p = Path("data/raw/nifty.csv")
-    return sim.load_daily(p) if p.exists() else pd.Series(dtype=float)
+def hero_series(k, stamp):
+    """(series, is_daily) for the big chart: the daily history when there is one, else the monthly values."""
+    if k in HERO_DAILY:
+        name, scale = HERO_DAILY[k]
+        try:
+            s = build.load_daily(name, config.RAW[name])
+        except Exception:
+            s = None
+        if s is not None and len(s) > 30:
+            s = s * scale
+            if k == "in10y":  # the monthly OECD history before the daily record starts
+                s = s[s.index >= s.index[-1] - pd.DateOffset(years=6)]
+            return s.dropna(), True
+    s = vals[k].dropna().copy()
+    s.index = pd.PeriodIndex(s.index, freq="M").to_timestamp()
+    return s, False
+
+
+def set_hero(k):
+    st.session_state.hero = k
+
+
+def tile_click(k):
+    """First click shows the indicator in the big chart; clicking the one already shown opens its page."""
+    if st.session_state.get("hero", "nifty") == k:
+        open_page(k)
+    else:
+        st.session_state.hero = k
 
 
 def score_of(month):
@@ -482,48 +518,67 @@ if ss.view == "Dashboard":
         # ----- hero row: Nifty chart · market weather · what changed -----
         c_hero, c_gauge, c_news = st.columns([2.15, 1, 1.35])
         with c_hero.container(border=True, height=292):
-            nd = nifty_daily(stamp).copy()
-            if latest and "nifty" in LIVE:
-                lv, lts = LIVE["nifty"]
+            hk = ss.hero if ss.get("hero") in IND else "nifty"
+            hs, daily = hero_series(hk, stamp)
+            hs = hs.copy()
+            if latest and hk in LIVE:
+                lv, lts = LIVE[hk]
                 day = pd.Timestamp(lts.date())
-                if nd.empty or day >= nd.index[-1]:
-                    nd.loc[day] = lv
-                    nd = nd.sort_index()
-            end = nd.index[-1] if latest or nd.empty else min(nd.index[-1], pd.Period(m, "M").to_timestamp("M"))
-            nd = nd[nd.index <= end]
+                if hs.empty or day >= hs.index[-1]:
+                    hs.loc[day] = lv
+                    hs = hs.sort_index()
+            if not latest and len(hs):
+                hs = hs[hs.index <= pd.Period(m, "M").to_timestamp("M")]
+            end = hs.index[-1] if len(hs) else pd.Timestamp.today()
+            sig = row_s[hk] or "X"
+            lc, fillc = {"T": ("#34D399", "rgba(52,211,153,0.10)"), "H": ("#F87171", "rgba(248,113,113,0.10)")}.get(
+                sig, ("#93A3BF", "rgba(147,163,191,0.10)"))
             top_a, top_b = st.columns([1.25, 1], vertical_alignment="top")
-            if len(nd) > 2:
-                last, prev_close = nd.iloc[-1], nd.iloc[-2]
-                mon_base = nd[nd.index < pd.Timestamp(end.year, end.month, 1)]
-                yr_base = nd[nd.index <= end - pd.DateOffset(years=1)]
-                d_pct = (last / prev_close - 1) * 100
-                m_pct = (last / mon_base.iloc[-1] - 1) * 100 if len(mon_base) else np.nan
-                y_pct = (last / yr_base.iloc[-1] - 1) * 100 if len(yr_base) else np.nan
-                col = "#34D399" if d_pct >= 0 else "#F87171"
-                day_lbl = "today" if latest else f"on {end:%d %b}"
+            if len(hs) > 1:
+                last = hs.iloc[-1]
+                mon_base = hs[hs.index < pd.Timestamp(end.year, end.month, 1)]
+                yr_base = hs[hs.index <= end - pd.DateOffset(years=1)]
+                step = change_txt(hk, last, hs.iloc[-2])
+                step_lbl = ("today" if latest and end.normalize() >= today - pd.Timedelta(days=4) else f"on {end:%d %b}") if daily \
+                    else "vs last reading"
+                scol = "#34D399" if step.startswith("▲") else "#F87171" if step.startswith("▼") else "#A3ADBF"
+                parts = []
+                if daily and len(mon_base):
+                    parts.append(f"{change_txt(hk, last, mon_base.iloc[-1]) or 'flat'} this month")
+                if len(yr_base):
+                    parts.append(f"{change_txt(hk, last, yr_base.iloc[-1]) or 'flat'} over 1 year")
+                note = asof_note(hk, m)
+                big = short_val(hk, last) if len(fmt(hk, last)) > 9 else fmt(hk, last)
+                parts.insert(0, f"<span style='color:{scol}'>{step or 'flat'} {step_lbl}</span>")
                 top_a.markdown(
-                    f"<p class='cap'>Nifty 50{' · live' if latest and 'nifty' in LIVE else ''}</p>"
-                    f"<div style='font-size:28px;font-weight:800;line-height:1.1;font-family:ui-monospace,Menlo,monospace'>{last:,.0f} "
-                    f"<span style='font-size:14px;color:{col}'>{'▲' if d_pct >= 0 else '▼'} {abs(d_pct):.1f}% {day_lbl}</span></div>"
-                    f"<div class='muted' style='font-size:12px'>{m_pct:+.1f}% this month · {y_pct:+.1f}% over 1 year</div>",
+                    f"<p class='cap' style='white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>{IND[hk]['label']} "
+                    f"<span style='color:{lc};letter-spacing:0'>{SIG_TEXT.get(row_s[hk], '')}</span></p>"
+                    f"<div style='font-size:28px;font-weight:800;line-height:1.15;font-family:ui-monospace,Menlo,monospace;white-space:nowrap'>{big}</div>"
+                    f"<div class='muted' style='font-size:12px;line-height:1.35'>{' · '.join(parts)}{'<br>' + note if note else ''}</div>",
                     unsafe_allow_html=True)
-            mini = "".join(f"<div style='text-align:right'><div class='muted' style='font-size:11px'>{IND[k]['label']}</div>"
-                           f"<div style='font-size:15px;font-weight:700;font-family:ui-monospace,Menlo,monospace'>{short_val(k, row_v[k])}</div></div>"
-                           for k in ("inr", "us10", "inVix"))
             with top_b:
                 rng = st.segmented_control("Range", ["1M", "6M", "1Y", "5Y"], default="1Y", key="hero_range",
                                            label_visibility="collapsed") or "1Y"
-                st.markdown(f"<div style='display:flex;gap:14px;justify-content:flex-end'>{mini}</div>", unsafe_allow_html=True)
+                if hk == "nifty":
+                    mini = "".join(f"<div style='text-align:right'><div class='muted' style='font-size:11px'>{IND[k]['label']}</div>"
+                                   f"<div style='font-size:15px;font-weight:700;font-family:ui-monospace,Menlo,monospace'>{short_val(k, row_v[k])}</div></div>"
+                                   for k in ("inr", "us10", "inVix"))
+                    st.markdown(f"<div style='display:flex;gap:14px;justify-content:flex-end'>{mini}</div>", unsafe_allow_html=True)
+                else:
+                    b1, b2 = st.columns(2)
+                    b1.button("← Nifty", on_click=set_hero, args=("nifty",), width="stretch", key="hero-back")
+                    b2.button("Full page ›", on_click=open_page, args=(hk,), width="stretch", key="hero-open", type="primary")
             span = {"1M": pd.DateOffset(months=1), "6M": pd.DateOffset(months=6), "1Y": pd.DateOffset(years=1), "5Y": pd.DateOffset(years=5)}[rng]
-            sd = nd[nd.index >= end - span]
-            if len(sd) > 2:
-                up = sd.iloc[-1] >= sd.iloc[0]
-                lc = "#34D399" if up else "#F87171"
-                fig = go.Figure(go.Scatter(x=sd.index, y=sd.values, mode="lines", line=dict(color=lc, width=2), fill="tozeroy",
-                                           fillcolor="rgba(52,211,153,0.10)" if up else "rgba(248,113,113,0.10)",
-                                           hovertemplate="%{x|%d %b %Y}<br><b>%{y:,.0f}</b><extra></extra>"))
+            sd = hs[hs.index >= end - span]
+            if not daily and len(sd) < 6:  # monthly or quarterly data: always show enough points to see a trend
+                sd = hs.iloc[-6:]
+            if len(sd) > 1:
+                labels = [fmt(hk, v) for v in sd.values]
+                fig = go.Figure(go.Scatter(x=sd.index, y=sd.values, mode="lines" if daily or len(sd) > 30 else "lines+markers",
+                                           line=dict(color=lc, width=2), marker=dict(size=5), fill="tozeroy", fillcolor=fillc,
+                                           customdata=labels, hovertemplate="%{x|%d %b %Y}<br><b>%{customdata}</b><extra></extra>"))
                 # policy decisions inside the window: RBI (amber) and Fed (blue)
-                past = events[(events["date"] >= sd.index[0]) & (events["date"] <= sd.index[-1])]
+                past = events[(events["date"] >= sd.index[0]) & (events["date"] <= sd.index[-1] + pd.Timedelta(days=1))]
                 for _, e in past.iterrows():
                     t = str(e.get("type", "")).strip()
                     if t in ("rbi", "fomc"):
@@ -532,15 +587,15 @@ if ss.view == "Dashboard":
                         fig.add_annotation(x=e["date"], y=1, yref="paper", text=f"{'RBI' if t == 'rbi' else 'Fed'} {e['date']:%d %b}",
                                            showarrow=False, xanchor="right", yanchor="top", font=dict(size=10, color=c))
                 lo, hi = float(sd.min()), float(sd.max())
-                pad = (hi - lo) * 0.08 or 1
+                pad = (hi - lo) * 0.08 or abs(hi) * 0.05 or 1
                 ax = dict(gridcolor="#1F2A44", fixedrange=True)
                 fig.update_layout(height=170, margin=dict(l=0, r=0, t=4, b=0), paper_bgcolor="rgba(0,0,0,0)",
                                   plot_bgcolor="rgba(0,0,0,0)", showlegend=False, dragmode=False, hovermode="x",
                                   hoverlabel=dict(bgcolor="#111A2E", font=dict(color="#E5E7EB", size=12)),
-                                  xaxis=dict(ax, showgrid=False), yaxis=dict(ax, range=[lo - pad, hi + pad], tickformat=",.0f"))
+                                  xaxis=dict(ax, showgrid=False), yaxis=dict(ax, range=[lo - pad, hi + pad]))
                 st.plotly_chart(fig, width="stretch", config=CHART_CONFIG, key="hero-chart")
             else:
-                st.caption("No daily Nifty data for this range.")
+                st.caption("Not enough data for this range.")
 
         with c_gauge.container(border=True, height=292):
             nT, nH = score_of(m)
@@ -639,11 +694,11 @@ if ss.view == "Dashboard":
                                 when = short_asof(k, m)
                                 sub = " · ".join(x for x in (ch, when) if x)
                             note_ = asof_note(k, m)
-                            tip = f"{IND[k]['label']}: {SIG_TEXT.get(row_s[k], '')} for India{' · ' + note_ if note_ else ''}. Click to open."
-                            st.markdown(f"<div class='tile {sgn}' title='{_html.escape(tip, quote=True)}'><span class='n'>{IND[k]['label']}</span>"
+                            tip = f"{IND[k]['label']}: {SIG_TEXT.get(row_s[k], '')} for India{' · ' + note_ if note_ else ''}. Click to chart it; click again for its full page."
+                            st.markdown(f"<div class='tile {sgn}{' sel' if k == ss.get('hero', 'nifty') else ''}' title='{_html.escape(tip, quote=True)}'><span class='n'>{IND[k]['label']}</span>"
                                         f"<span class='v'>{short_val(k, row_v[k])}</span>{spark_svg(vals.loc[window, k])}"
                                         f"<span class='w'>{sub or '&nbsp;'}</span></div>", unsafe_allow_html=True)
-                            st.button("Open", key=f"open-{k}", on_click=open_page, args=(k,))
+                            st.button("Open", key=f"pick-{k}", on_click=tile_click, args=(k,))
 
         with cols[4].container(border=True, height=372):
             start = pd.Period(m, "M").to_timestamp()
@@ -672,7 +727,7 @@ if ss.view == "Dashboard":
                             f"<b>{e['date']:%a %d %b}</b>{chip}<br>{name}</div>")
             html.append("<div class='muted' style='font-size:11px;line-height:1.45;margin-top:6px;border-top:1px solid #1F2A44;padding-top:6px'>"
                         "Hover an event for what it moves<br>Tiles: colour = good / bad for India · ▲▼ = change vs previous reading · "
-                        "line = 12 months · click to open</div>")
+                        "line = 12 months · click: chart it, again: full page</div>")
             st.markdown("".join(html), unsafe_allow_html=True)
 
 # ---------- flow view ----------

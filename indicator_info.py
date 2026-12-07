@@ -82,7 +82,7 @@ INFO = {
     ),
     "in10y": dict(
         what="The yield (interest rate) on India's 10-year government bonds. It is India's main long-term interest rate and the base for corporate bonds and home-loan pricing.",
-        source="OECD series on FRED from Dec 2011, filled for earlier years with the IMF government bond yield series on FRED (which stops in 2017).",
+        source="Daily closes from CNBC's quote feed (IN10Y), collected by the update job and live while the page is open. Older history: the OECD monthly series on FRED from Dec 2011, filled for earlier years with the IMF series on FRED (which stops in 2017).",
         read="It was above 10% in the late 1990s, about 7–8% for much of 2008–2019, near 6% in 2020 and about 6.5–7.5% since. "
              "It usually sits above the repo rate. A jump of 0.5 points in a few months is big.",
         path="Higher India 10Y → higher borrowing costs for the government, companies and homebuyers → lower stock valuations, especially banks and real estate. "
@@ -91,7 +91,7 @@ INFO = {
     ),
     "gap": dict(
         what="Indian 10-year government bond yield minus the US 10-year yield. It shows how much extra return a foreign investor gets for holding Indian bonds.",
-        source="Calculated here: India 10Y (OECD and IMF series on FRED, monthly) minus US 10Y (FRED, topped up from Yahoo, and live while the page is open). So the latest gap uses the current US 10Y against the latest monthly India 10Y.",
+        source="Calculated here: India 10Y (daily from CNBC, older months from OECD/IMF on FRED) minus US 10Y (FRED, topped up from Yahoo). Both sides are live while the page is open.",
         read="Historically about 4–7 points. Below about 3 points makes India less attractive for foreign bond money, especially once you count the risk of the rupee falling.",
         path="Wider gap → foreign bond money comes in → rupee supported → lower borrowing costs. Narrow gap → foreign money leaves → rupee weakens.",
         watch="The gap shrinking quickly because US yields are rising, as in 2013 and 2022.",
@@ -152,7 +152,7 @@ INFO = {
     "fx": dict(
         what="India's foreign exchange reserves: dollars, other currencies, gold and IMF holdings kept by the RBI. "
              "They are the RBI's ammunition to steady the rupee.",
-        source="RBI weekly statistical supplement. This chart uses FRED's monthly series, which leaves out gold, so it reads lower than the RBI's headline figure.",
+        source="RBI Weekly Statistical Supplement, released every Friday and read automatically by the update job. Shown excluding gold, to match the long FRED history it extends, so it reads about $100B lower than the RBI's headline figure (which includes gold).",
         read="More reserves = more ability to defend the rupee. They fall when the RBI sells dollars to support the rupee. "
              "They were about $275B in 2013 and much higher in the 2020s.",
         path="FII selling or a high oil bill → rupee under pressure → RBI sells dollars → reserves fall and rupee cash leaves banks → tighter liquidity.",

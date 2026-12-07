@@ -37,12 +37,12 @@ RAW = {
     "vix":      {"source": "fred", "id": "VIXCLS",          "agg": "last", "extend": "vix_y"},
     "usdinr":   {"source": "fred", "id": "DEXINUS",         "agg": "last", "extend": "inr_y"},  # rupees per dollar, from 1973
     # India series published on FRED by the OECD / IMF (used if no RBI file is supplied)
-    "in10":     {"source": "fred", "id": "INDIRLTLT01STM",  "agg": "last"},  # India 10Y govt bond yield (OECD, from Dec 2011)
+    "in10":     {"source": "fred", "id": "INDIRLTLT01STM",  "agg": "last", "extend": "in10_d"},  # India 10Y govt bond yield (OECD, from Dec 2011)
     "in10_old": {"source": "fred", "id": "INTGSBINM193N",   "agg": "last"},  # India govt bond yield (IMF, to May 2017), fills older years
     "gdp_in_qq": {"source": "fred", "id": "NAEXKP01INQ657S", "agg": "last"},  # India real GDP, % q/q (OECD, from 2004)
     "gdp_in_yy": {"source": "fred", "id": "INDGDPRQPSMEI",   "agg": "last"},  # India real GDP, % y/y (OECD, older years)
     "cpi_in":   {"source": "fred", "id": "INDCPIALLMINMEI", "agg": "last"},  # India CPI index
-    "fx_in":    {"source": "fred", "id": "TRESEGINM052N",   "agg": "last"},  # India reserves excl. gold, $ millions
+    "fx_in":    {"source": "fred", "id": "TRESEGINM052N",   "agg": "last", "extend": "fx_wss"},  # India reserves excl. gold, $ millions
     "cad_imf":  {"source": "fred", "id": "INDBCAGDPBP6PT",  "agg": "last"},  # India current account % GDP, IMF annual, fiscal year (2012 = Apr 2012-Mar 2013)
 
     # Yahoo Finance (via yfinance; unofficial, may need fixing now and then)
@@ -61,6 +61,12 @@ RAW = {
     "us10_y":   {"source": "yahoo", "id": "^TNX", "agg": "last"},
     "vix_y":    {"source": "yahoo", "id": "^VIX", "agg": "last"},
     "inr_y":    {"source": "yahoo", "id": "INR=X", "agg": "last"},
+
+    # Fresher copies kept by fetch.py's own collectors (history builds up in data/raw/):
+    "in10_d":   {"source": "cnbc", "id": "IN10Y-IN", "agg": "last"},  # India 10Y, daily closes (CNBC quote feed)
+    "fx_wss":   {"source": "rbi_wss", "agg": "last"},                 # forex reserves excl. gold, weekly, $ millions (RBI WSS)
+    "liq_d":    {"source": "rbi_mmo", "agg": "mean", "min_days": 12},  # system liquidity, daily, ₹ lakh crore, surplus + (RBI money market operations, line F)
+    "dliq_d":   {"source": "rbi_mmo", "agg": "last"},                  # net durable liquidity, about fortnightly, ₹ lakh crore (same release, line I)
 
     # Manual CSVs in data/manual/ (see README). Columns: month,<name>
     "repo":     {"source": "manual", "file": "rbi.csv",   "col": "repo"},
@@ -123,17 +129,17 @@ INDICATORS = [
     dict(k="inCpi", label="India CPI", stage="R", topic="incpi", top=True, sub="RBI band 2–6%",
          calc="r.cpi_rbi.combine_first(r.cpi_in.pct_change(12) * 100)", fmt="{:.1f}%",
          rule={"type": "level", "good_below": 4.0, "bad_above": 6.0}),
-    dict(k="fx", label="Forex reserves", stage="R", topic="rbi", top=True, sub="RBI firepower",
+    dict(k="fx", label="Forex reserves", stage="R", topic="rbi", top=True, sub="RBI firepower (excl. gold)",
          calc="r.fx_rbi.combine_first(r.fx_in / 1e3)", fmt="${:,.0f}B",
          rule={"type": "change", "months": 3, "polarity": +1, "pct": True}),
     dict(k="inLiq", label="Bank liquidity", stage="R", topic="rbi", top=False, sub="Avg daily surplus (+) or deficit (−)",
-         calc="r.liq", fmt="₹{:+.2f} lakh cr", rule={"type": "sign", "polarity": +1, "dead": 0.5}),
+         calc="r.liq_d.combine_first(r.liq)", fmt="₹{:+.2f} lakh cr", rule={"type": "sign", "polarity": +1, "dead": 0.5}),
     dict(k="inGdp", label="India GDP growth", stage="R", topic="incpi", top=True, sub="Quarterly, year on year",
          calc="r.gdp_off.ffill(limit=3).combine_first(((1 + r.gdp_in_qq.dropna() / 100).rolling(4).apply(np.prod, raw=True) * 100 - 100)"
               ".reindex(r.index).ffill(limit=3)).combine_first(r.gdp_in_yy.ffill(limit=3))",
          fmt="{:.1f}%", rule={"type": "level", "good_above": 7.0, "bad_below": 5.5}),
     dict(k="inDur", label="Durable liquidity", stage="R", topic="rbi", top=False, sub="Longer-lasting surplus (+) or deficit (−)",
-         calc="r.dliq", fmt="₹{:+.2f} lakh cr", rule={"type": "sign", "polarity": +1, "dead": 1.0}),
+         calc="r.dliq_d.combine_first(r.dliq)", fmt="₹{:+.2f} lakh cr", rule={"type": "sign", "polarity": +1, "dead": 1.0}),
     dict(k="cad", label="India current account", stage="R", topic="incpi", top=False, sub="% of GDP",
          calc="r.cad_in.combine_first(r.cad_imf.shift(3).ffill(limit=11).loc[:'2024-03'].reindex(r.index))", fmt="{:+.1f}%", rule={"type": "level", "good_above": -1.5, "bad_below": -2.5}),
     # 4 Moves last
