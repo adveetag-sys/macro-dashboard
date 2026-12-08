@@ -20,9 +20,9 @@
   "date": "2026-07-01"
  },
  "fed": {
-  "label": "3 Dec 2026",
+  "label": "4 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-03"
+  "date": "2026-12-04"
  },
  "fedBs": {
   "label": "2 Dec 2026",
@@ -30,29 +30,29 @@
   "date": "2026-12-02"
  },
  "brent": {
-  "label": "4 Dec 2026",
+  "label": "7 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-04"
+  "date": "2026-12-07"
  },
  "us10": {
-  "label": "4 Dec 2026",
+  "label": "7 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-04"
+  "date": "2026-12-07"
  },
  "in10y": {
-  "label": "Oct 2026",
+  "label": "Dec 2026",
   "freq": "monthly",
-  "date": "2026-10-01"
+  "date": "2026-12-07"
  },
  "gap": {
-  "label": "Oct 2026",
+  "label": "Dec 2026",
   "freq": "monthly",
-  "date": "2026-10-01"
+  "date": "2026-12-07"
  },
  "dxy": {
-  "label": "4 Dec 2026",
+  "label": "7 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-04"
+  "date": "2026-12-07"
  },
  "usRes": {
   "label": "2 Dec 2026",
@@ -64,15 +64,15 @@
   "freq": "monthly",
   "date": "2026-12-01",
   "last_day": {
-   "label": "4 Dec",
-   "fii": -456.31,
-   "dii": 743.19
+   "label": "7 Dec",
+   "fii": 683.64,
+   "dii": 3344.6
   }
  },
  "inr": {
-  "label": "5 Dec 2026",
+  "label": "7 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-05"
+  "date": "2026-12-07"
  },
  "rbi": {
   "label": "Dec 2026",
@@ -85,14 +85,14 @@
   "date": "2026-10-01"
  },
  "fx": {
-  "label": "Sep 2026",
-  "freq": "monthly",
-  "date": "2026-09-01"
+  "label": "20 Nov 2026",
+  "freq": "weekly",
+  "date": "2026-11-20"
  },
  "inLiq": {
-  "label": "Sep 2026",
+  "label": "Nov 2026",
   "freq": "monthly",
-  "date": "2026-09-01"
+  "date": "2026-11-01"
  },
  "inGdp": {
   "label": "Jul 2026",
@@ -120,29 +120,29 @@
   "date": "2026-12-04"
  },
  "sp": {
-  "label": "4 Dec 2026",
+  "label": "7 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-04"
+  "date": "2026-12-07"
  },
  "ndx": {
-  "label": "4 Dec 2026",
+  "label": "7 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-04"
+  "date": "2026-12-07"
  },
  "gold": {
-  "label": "4 Dec 2026",
+  "label": "7 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-04"
+  "date": "2026-12-07"
  },
  "silver": {
-  "label": "4 Dec 2026",
+  "label": "7 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-04"
+  "date": "2026-12-07"
  },
  "vix": {
-  "label": "4 Dec 2026",
+  "label": "7 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-04"
+  "date": "2026-12-07"
  },
  "inVix": {
   "label": "4 Dec 2026",
