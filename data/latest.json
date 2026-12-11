@@ -20,14 +20,14 @@
   "date": "2026-07-01"
  },
  "fed": {
-  "label": "8 Dec 2026",
+  "label": "9 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-08"
+  "date": "2026-12-09"
  },
  "fedBs": {
-  "label": "2 Dec 2026",
+  "label": "9 Dec 2026",
   "freq": "weekly",
-  "date": "2026-12-02"
+  "date": "2026-12-09"
  },
  "brent": {
   "label": "10 Dec 2026",
@@ -40,14 +40,14 @@
   "date": "2026-12-10"
  },
  "in10y": {
-  "label": "Dec 2026",
-  "freq": "monthly",
-  "date": "2026-12-10"
+  "label": "11 Dec 2026",
+  "freq": "fortnightly",
+  "date": "2026-12-11"
  },
  "gap": {
-  "label": "Dec 2026",
-  "freq": "monthly",
-  "date": "2026-12-10"
+  "label": "11 Dec 2026",
+  "freq": "fortnightly",
+  "date": "2026-12-11"
  },
  "dxy": {
   "label": "10 Dec 2026",
@@ -55,9 +55,9 @@
   "date": "2026-12-10"
  },
  "usRes": {
-  "label": "2 Dec 2026",
+  "label": "9 Dec 2026",
   "freq": "weekly",
-  "date": "2026-12-02"
+  "date": "2026-12-09"
  },
  "fii": {
   "label": "Dec 2026",
@@ -70,9 +70,9 @@
   }
  },
  "inr": {
-  "label": "10 Dec 2026",
+  "label": "11 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-10"
+  "date": "2026-12-11"
  },
  "rbi": {
   "label": "Dec 2026",
@@ -90,9 +90,9 @@
   "date": "2026-11-27"
  },
  "inLiq": {
-  "label": "9 Dec 2026",
+  "label": "10 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-09"
+  "date": "2026-12-10"
  },
  "inGdp": {
   "label": "Jul 2026",
@@ -110,14 +110,14 @@
   "date": "2026-06-01"
  },
  "nifty": {
-  "label": "10 Dec 2026",
+  "label": "11 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-10"
+  "date": "2026-12-11"
  },
  "bank": {
-  "label": "10 Dec 2026",
+  "label": "11 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-10"
+  "date": "2026-12-11"
  },
  "sp": {
   "label": "10 Dec 2026",
@@ -145,8 +145,8 @@
   "date": "2026-12-10"
  },
  "inVix": {
-  "label": "10 Dec 2026",
+  "label": "11 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-10"
+  "date": "2026-12-11"
  }
 }
