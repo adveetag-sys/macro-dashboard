@@ -35,9 +35,9 @@
   "date": "2026-12-11"
  },
  "us10": {
-  "label": "10 Dec 2026",
+  "label": "11 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-10"
+  "date": "2026-12-11"
  },
  "in10y": {
   "label": "11 Dec 2026",
@@ -64,9 +64,9 @@
   "freq": "monthly",
   "date": "2026-12-01",
   "last_day": {
-   "label": "10 Dec",
-   "fii": 4985.56,
-   "dii": 3944.39
+   "label": "11 Dec",
+   "fii": -444.45,
+   "dii": 1272.32
   }
  },
  "inr": {
@@ -85,9 +85,9 @@
   "date": "2026-10-01"
  },
  "fx": {
-  "label": "27 Nov 2026",
+  "label": "4 Dec 2026",
   "freq": "weekly",
-  "date": "2026-11-27"
+  "date": "2026-12-04"
  },
  "inLiq": {
   "label": "10 Dec 2026",
@@ -110,24 +110,24 @@
   "date": "2026-06-01"
  },
  "nifty": {
-  "label": "11 Dec 2026",
+  "label": "10 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-11"
+  "date": "2026-12-10"
  },
  "bank": {
+  "label": "10 Dec 2026",
+  "freq": "daily",
+  "date": "2026-12-10"
+ },
+ "sp": {
   "label": "11 Dec 2026",
   "freq": "daily",
   "date": "2026-12-11"
  },
- "sp": {
-  "label": "10 Dec 2026",
-  "freq": "daily",
-  "date": "2026-12-10"
- },
  "ndx": {
-  "label": "10 Dec 2026",
+  "label": "11 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-10"
+  "date": "2026-12-11"
  },
  "gold": {
   "label": "11 Dec 2026",
@@ -140,13 +140,13 @@
   "date": "2026-12-11"
  },
  "vix": {
-  "label": "10 Dec 2026",
-  "freq": "daily",
-  "date": "2026-12-10"
- },
- "inVix": {
   "label": "11 Dec 2026",
   "freq": "daily",
   "date": "2026-12-11"
+ },
+ "inVix": {
+  "label": "10 Dec 2026",
+  "freq": "daily",
+  "date": "2026-12-10"
  }
 }
