@@ -450,8 +450,31 @@ def short_val(k, v):
     return fmt(k, v).replace(" pts", "")
 
 
+QUARTERLY = {"gdp", "inGdp", "cad"}
+
+
+def reading_period(k):
+    """Month of the latest real reading, from data/latest.json ('Nov 2026', 'Q3 2026', 'Jul 2026'), or None."""
+    x = LATEST.get(k, {})
+    if x.get("freq") not in ("monthly", "quarterly"):
+        return None
+    lab = str(x.get("label", ""))
+    try:
+        if lab.startswith("Q"):
+            q, y = lab.split()
+            return pd.Period(f"{y}{q}", "Q").asfreq("M", "start")
+        return pd.Period(pd.to_datetime(lab, format="%b %Y"), "M")
+    except Exception:
+        return None
+
+
 def prev_reading(k, month):
     """The reading before the one shown for `month` (monthly and quarterly data repeat until the next release)."""
+    rp = reading_period(k) if month == months[-1] else None
+    if rp is not None:  # latest month: step back one release from the reading's own period
+        prev = str(rp - (3 if k in QUARTERLY else 1))
+        return vals.loc[prev, k] if prev in vals.index else np.nan
+
     def src(mm):
         a = asof.loc[mm, k] if (k in asof.columns and mm in asof.index) else ""
         return a or mm
@@ -461,6 +484,52 @@ def prev_reading(k, month):
             return vals.loc[months[i], k]
         i -= 1
     return np.nan
+
+
+# event types in data/manual/events.csv -> the indicator that the release updates
+NEWS_OF = {"us_cpi": "usCpi", "in_cpi": "inCpi", "us_jobs": "usJobs", "fomc": "fed", "rbi": "rbi", "in_gdp": "inGdp",
+           "us_gdp": "gdp", "pmi": "pmi"}
+RATE_NAME = {"fed": "Fed", "rbi": "RBI"}
+
+
+def news_line(k, month, when):
+    """(signal, headline, detail) for a release: what came out, compared with the reading before it."""
+    v, p = vals.loc[month, k], prev_reading(k, month)
+    info = LATEST.get(k, {})
+    period = info.get("label", "")
+    rp = reading_period(k)
+    if k in QUARTERLY and rp is not None:
+        period = f"{rp.strftime('%b')}–{(rp + 2).strftime('%b %Y')}"
+    d = v - p if pd.notna(v) and pd.notna(p) else np.nan
+    sig = sigs.loc[month, k] if k in sigs.columns else ""
+    impact = {"T": "tailwind for India", "H": "headwind for India"}.get(sig, "neutral for India")
+    day = f"{when:%d %b}"
+    if k in RATE_NAME:  # policy decisions: hike / cut / hold
+        if pd.isna(d) or abs(d) < 0.05:
+            head = f"<b>{RATE_NAME[k]} held</b> rates at {fmt(k, v)}"
+        else:
+            head = f"<b>{RATE_NAME[k]} {'hiked' if d > 0 else 'cut'}</b> by {abs(d):.2f} to {fmt(k, v)}"
+        return sig, head, f"{day} · {impact}"
+    name = IND[k]["label"]
+    if k in ("usCpi", "inCpi", "usJobs", "pmi"):  # monthly releases cover the month before; is that reading in yet?
+        due = (pd.Period(when, "M") - 1).strftime("%b %Y")
+        try:
+            behind = pd.Period(period, "M") < pd.Period(due, "M")
+        except Exception:
+            behind = False
+        if behind:
+            return "N", f"<b>{name}</b> for {due[:3]} is out", f"{day} · the number arrives with the next data update"
+    if pd.isna(d):
+        return sig, f"<b>{name}</b> {fmt(k, v)}", f"{day} · {period} · {impact}"
+    if abs(d) < 1e-9:
+        verb = "unchanged at"
+    elif k in ("usCpi", "inCpi"):
+        verb = "rose to" if d > 0 else "eased to"
+    elif k in ("usJobs",):
+        verb = "came in at"
+    else:
+        verb = "rose to" if d > 0 else "fell to"
+    return sig, f"<b>{name}</b> {verb} {fmt(k, v)}", f"from {fmt(k, p)} · {period} data, out {day} · {impact}"
 
 
 # indicators that have a daily (or weekly) history behind the monthly table: raw file and scale
@@ -529,6 +598,10 @@ if ss.view == "Dashboard":
                     hs = hs.sort_index()
             if not latest and len(hs):
                 hs = hs[hs.index <= pd.Period(m, "M").to_timestamp("M")]
+            if not daily and len(hs):  # monthly/quarterly values repeat until the next release: stop at the latest real reading
+                rp = reading_period(hk) if latest else None
+                src = str(rp) if rp is not None else (asof.loc[m, hk] if (hk in asof.columns and m in asof.index and asof.loc[m, hk]) else m)
+                hs = hs[hs.index <= pd.Period(src, "M").to_timestamp()]
             end = hs.index[-1] if len(hs) else pd.Timestamp.today()
             sig = row_s[hk] or "X"
             lc, fillc = {"T": ("#34D399", "rgba(52,211,153,0.10)"), "H": ("#F87171", "rgba(248,113,113,0.10)")}.get(
@@ -538,7 +611,7 @@ if ss.view == "Dashboard":
                 last = hs.iloc[-1]
                 mon_base = hs[hs.index < pd.Timestamp(end.year, end.month, 1)]
                 yr_base = hs[hs.index <= end - pd.DateOffset(years=1)]
-                step = change_txt(hk, last, hs.iloc[-2])
+                step = change_txt(hk, last, hs.iloc[-2] if daily else prev_reading(hk, m))
                 step_lbl = ("today" if latest and end.normalize() >= today - pd.Timedelta(days=4) else f"on {end:%d %b}") if daily \
                     else "vs last reading"
                 scol = "#34D399" if step.startswith("▲") else "#F87171" if step.startswith("▼") else "#A3ADBF"
@@ -579,12 +652,12 @@ if ss.view == "Dashboard":
                                            customdata=labels, hovertemplate="%{x|%d %b %Y}<br><b>%{customdata}</b><extra></extra>"))
                 # policy decisions inside the window: RBI (amber) and Fed (blue)
                 past = events[(events["date"] >= sd.index[0]) & (events["date"] <= sd.index[-1] + pd.Timedelta(days=1))]
-                for _, e in past.iterrows():
+                for j, (_, e) in enumerate(past[past["type"].astype(str).str.strip().isin(["rbi", "fomc"])].iterrows()):
                     t = str(e.get("type", "")).strip()
-                    if t in ("rbi", "fomc"):
+                    if True:
                         c = "#FBBF24" if t == "rbi" else "#60A5FA"
                         fig.add_vline(x=e["date"], line=dict(color=c, width=1, dash="dot"))
-                        fig.add_annotation(x=e["date"], y=1, yref="paper", text=f"{'RBI' if t == 'rbi' else 'Fed'} {e['date']:%d %b}",
+                        fig.add_annotation(x=e["date"], y=1 - 0.09 * (j % 3), yref="paper", text=f"{'RBI' if t == 'rbi' else 'Fed'} {e['date']:%d %b}",
                                            showarrow=False, xanchor="right", yanchor="top", font=dict(size=10, color=c))
                 lo, hi = float(sd.min()), float(sd.max())
                 pad = (hi - lo) * 0.08 or abs(hi) * 0.05 or 1
@@ -626,32 +699,41 @@ if ss.view == "Dashboard":
                 unsafe_allow_html=True)
 
         with c_news.container(border=True, height=292):
-            st.markdown(f"<p class='cap' style='margin-bottom:8px'>What changed since {label_month(prev_m)}</p>", unsafe_allow_html=True)
+            st.markdown(f"<p class='cap' style='margin-bottom:8px'>{'What changed · last 5 weeks' if latest else 'What changed since ' + label_month(prev_m)}</p>",
+                        unsafe_allow_html=True)
+            ICON = {"T": ("▲", "#0F3B2A", "#6EE7B7"), "H": ("▼", "#46161B", "#FCA5A5"), "N": ("●", "#1F2A44", "#C7CEDB")}
+            IMPACT = {"T": "tailwind for India", "H": "headwind for India", "N": "neutral for India"}
+            items, seen = [], set()
+            # (a) the news: data releases and policy decisions in the window, newest first, read off the numbers themselves
+            win_end = today if latest else pd.Period(m, "M").to_timestamp("M")
+            win = events[(events["date"] <= win_end) & (events["date"] > win_end - pd.Timedelta(days=35))].sort_values("date", ascending=False)
+            for _, e in win.iterrows():
+                k = NEWS_OF.get(str(e.get("type", "")).strip())
+                if not k or k in seen or k not in IND:
+                    continue
+                seen.add(k)
+                items.append(news_line(k, m, e["date"]))
+            # (b) markets: indicators whose tailwind/headwind label flipped this month
             flips = []
             for i in INDICATORS:
                 k = i["k"]
-                if i["rule"]["type"] == "neutral":
+                if i["rule"]["type"] == "neutral" or k in seen:
                     continue
-                a, b = sig_at(k, prev_m), row_s[k]
-                if a and b and a != b:
-                    weight = 2 if "N" not in (a, b) else 1  # a full swing (tailwind <-> headwind) first
-                    flips.append((weight, k, a, b))
-            flips.sort(key=lambda t: -t[0])
-            WORD = {"T": "turned a tailwind", "H": "turned a headwind", "N": "went neutral"}
-            ICON = {"T": ("▲", "#0F3B2A", "#6EE7B7"), "H": ("▼", "#46161B", "#FCA5A5"), "N": ("●", "#1F2A44", "#C7CEDB")}
-            lines = []
-            for _, k, a, b in flips[:3]:
-                sym, bg, fg = ICON[b]
+                a_, b_ = sig_at(k, prev_m), row_s[k]
+                if a_ and b_ and a_ != b_:
+                    flips.append((2 if "N" not in (a_, b_) else 1, k, b_))
+            for _, k, b_ in sorted(flips, key=lambda t: -t[0]):
                 ch = change_txt(k, row_v[k], prev_reading(k, m))
-                lines.append(f"<div class='chg'><span class='ic' style='background:{bg};color:{fg}'>{sym}</span><div>"
-                             f"<b>{IND[k]['label']}</b> {WORD[b]}<br><span class='muted' style='font-size:12px'>"
-                             f"now {short_val(k, row_v[k])}{' · ' + ch if ch and ch != 'flat' else ''}</span></div></div>")
+                items.append((b_, f"<b>{IND[k]['label']}</b> {'turned a tailwind' if b_ == 'T' else 'turned a headwind' if b_ == 'H' else 'went neutral'}",
+                              f"now {short_val(k, row_v[k])}{' · ' + ch if ch and ch != 'flat' else ''} this month"))
+            lines = []
+            for sg, head, sub in items:
+                sym, bg, fg = ICON.get(sg, ICON["N"])
+                lines.append(f"<div class='chg'><span class='ic' style='background:{bg};color:{fg}'>{sym}</span><div>{head}"
+                             f"<br><span class='muted' style='font-size:12px'>{sub}</span></div></div>")
             if not lines:
-                lines.append("<div class='muted' style='font-size:13px'>No indicator changed its label this month.</div>")
-            more = len(flips) - 3
-            if more > 0:
-                lines.append(f"<div class='muted' style='font-size:12px;margin-bottom:4px'>+ {more} more label change{'s' if more > 1 else ''} · see the tiles</div>")
-            st.markdown("".join(lines), unsafe_allow_html=True)
+                lines.append("<div class='muted' style='font-size:13px'>No releases or label changes in this window.</div>")
+            st.markdown(f"<div style='height:160px;overflow-y:auto;padding-right:4px'>{''.join(lines)}</div>", unsafe_allow_html=True)
             best = None
             for ek, e in EVENTS.items():
                 for ph in ("runup", "worst"):
