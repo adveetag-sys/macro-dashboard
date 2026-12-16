@@ -110,14 +110,14 @@
   "date": "2026-06-01"
  },
  "nifty": {
-  "label": "16 Dec 2026",
+  "label": "15 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-16"
+  "date": "2026-12-15"
  },
  "bank": {
-  "label": "16 Dec 2026",
+  "label": "15 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-16"
+  "date": "2026-12-15"
  },
  "sp": {
   "label": "16 Dec 2026",
@@ -145,8 +145,8 @@
   "date": "2026-12-16"
  },
  "inVix": {
-  "label": "16 Dec 2026",
+  "label": "15 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-16"
+  "date": "2026-12-15"
  }
 }
