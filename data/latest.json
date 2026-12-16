@@ -30,14 +30,14 @@
   "date": "2026-12-09"
  },
  "brent": {
-  "label": "15 Dec 2026",
+  "label": "16 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-15"
+  "date": "2026-12-16"
  },
  "us10": {
-  "label": "15 Dec 2026",
+  "label": "14 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-15"
+  "date": "2026-12-14"
  },
  "in10y": {
   "label": "16 Dec 2026",
@@ -50,9 +50,9 @@
   "date": "2026-12-16"
  },
  "dxy": {
-  "label": "15 Dec 2026",
+  "label": "16 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-15"
+  "date": "2026-12-16"
  },
  "usRes": {
   "label": "9 Dec 2026",
@@ -120,29 +120,29 @@
   "date": "2026-12-16"
  },
  "sp": {
-  "label": "15 Dec 2026",
+  "label": "14 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-15"
+  "date": "2026-12-14"
  },
  "ndx": {
-  "label": "15 Dec 2026",
+  "label": "14 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-15"
+  "date": "2026-12-14"
  },
  "gold": {
-  "label": "15 Dec 2026",
+  "label": "16 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-15"
+  "date": "2026-12-16"
  },
  "silver": {
-  "label": "15 Dec 2026",
+  "label": "16 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-15"
+  "date": "2026-12-16"
  },
  "vix": {
-  "label": "15 Dec 2026",
+  "label": "14 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-15"
+  "date": "2026-12-14"
  },
  "inVix": {
   "label": "16 Dec 2026",
