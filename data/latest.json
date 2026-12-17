@@ -30,9 +30,9 @@
   "date": "2026-12-09"
  },
  "brent": {
-  "label": "16 Dec 2026",
+  "label": "17 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-16"
+  "date": "2026-12-17"
  },
  "us10": {
   "label": "16 Dec 2026",
@@ -40,19 +40,19 @@
   "date": "2026-12-16"
  },
  "in10y": {
-  "label": "16 Dec 2026",
+  "label": "17 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-16"
+  "date": "2026-12-17"
  },
  "gap": {
-  "label": "16 Dec 2026",
+  "label": "17 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-16"
+  "date": "2026-12-17"
  },
  "dxy": {
-  "label": "16 Dec 2026",
+  "label": "17 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-16"
+  "date": "2026-12-17"
  },
  "usRes": {
   "label": "9 Dec 2026",
@@ -70,9 +70,9 @@
   }
  },
  "inr": {
-  "label": "16 Dec 2026",
+  "label": "17 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-16"
+  "date": "2026-12-17"
  },
  "rbi": {
   "label": "Dec 2026",
@@ -90,9 +90,9 @@
   "date": "2026-12-04"
  },
  "inLiq": {
-  "label": "15 Dec 2026",
+  "label": "16 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-15"
+  "date": "2026-12-16"
  },
  "inGdp": {
   "label": "Jul 2026",
@@ -110,14 +110,14 @@
   "date": "2026-06-01"
  },
  "nifty": {
-  "label": "15 Dec 2026",
+  "label": "17 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-15"
+  "date": "2026-12-17"
  },
  "bank": {
-  "label": "15 Dec 2026",
+  "label": "17 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-15"
+  "date": "2026-12-17"
  },
  "sp": {
   "label": "16 Dec 2026",
@@ -130,23 +130,23 @@
   "date": "2026-12-16"
  },
  "gold": {
-  "label": "16 Dec 2026",
+  "label": "17 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-16"
+  "date": "2026-12-17"
  },
  "silver": {
-  "label": "16 Dec 2026",
+  "label": "17 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-16"
+  "date": "2026-12-17"
  },
  "vix": {
-  "label": "16 Dec 2026",
+  "label": "17 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-16"
+  "date": "2026-12-17"
  },
  "inVix": {
-  "label": "15 Dec 2026",
+  "label": "17 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-15"
+  "date": "2026-12-17"
  }
 }
