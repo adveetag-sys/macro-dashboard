@@ -20,14 +20,14 @@
   "date": "2026-07-01"
  },
  "fed": {
-  "label": "22 Dec 2026",
+  "label": "25 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-22"
+  "date": "2026-12-25"
  },
  "fedBs": {
-  "label": "16 Dec 2026",
+  "label": "23 Dec 2026",
   "freq": "weekly",
-  "date": "2026-12-16"
+  "date": "2026-12-23"
  },
  "brent": {
   "label": "28 Dec 2026",
@@ -55,9 +55,9 @@
   "date": "2026-12-28"
  },
  "usRes": {
-  "label": "16 Dec 2026",
+  "label": "23 Dec 2026",
   "freq": "weekly",
-  "date": "2026-12-16"
+  "date": "2026-12-23"
  },
  "fii": {
   "label": "Dec 2026",
