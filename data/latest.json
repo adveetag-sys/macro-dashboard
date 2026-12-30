@@ -35,9 +35,9 @@
   "date": "2026-12-30"
  },
  "us10": {
-  "label": "29 Dec 2026",
+  "label": "30 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-29"
+  "date": "2026-12-30"
  },
  "in10y": {
   "label": "30 Dec 2026",
@@ -64,9 +64,9 @@
   "freq": "monthly",
   "date": "2026-12-01",
   "last_day": {
-   "label": "29 Dec",
-   "fii": 4731.02,
-   "dii": -2094.09
+   "label": "30 Dec",
+   "fii": -369.08,
+   "dii": 2479.38
   }
  },
  "inr": {
@@ -120,14 +120,14 @@
   "date": "2026-12-30"
  },
  "sp": {
-  "label": "29 Dec 2026",
+  "label": "30 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-29"
+  "date": "2026-12-30"
  },
  "ndx": {
-  "label": "29 Dec 2026",
+  "label": "30 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-29"
+  "date": "2026-12-30"
  },
  "gold": {
   "label": "30 Dec 2026",
