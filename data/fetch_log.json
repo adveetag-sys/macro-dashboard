@@ -1,9 +1,6 @@
 {
-  "run_at": "2026-12-30T18:08:00+00:00",
+  "run_at": "2026-12-30T23:00:19+00:00",
   "ok": [
-    "payems",
-    "unrate",
-    "cpi_us",
     "gdp_us",
     "dff",
     "walcl",
@@ -39,5 +36,9 @@
     "liq_d",
     "dliq_d"
   ],
-  "failed": {}
+  "failed": {
+    "payems": "PAYEMS: 500 Server Error: Internal Server Error for url: https://api.stlouisfed.org/fred/series/observations?series_id=PAYEMS&api_key=1b2e207977ddc3dd1bd8a3145f07b4aa&file_type=json&observation_start=1995-01-01",
+    "unrate": "UNRATE: 500 Server Error: Internal Server Error for url: https://api.stlouisfed.org/fred/series/observations?series_id=UNRATE&api_key=1b2e207977ddc3dd1bd8a3145f07b4aa&file_type=json&observation_start=1995-01-01",
+    "cpi_us": "CPIAUCSL: 500 Server Error: Internal Server Error for url: https://api.stlouisfed.org/fred/series/observations?series_id=CPIAUCSL&api_key=1b2e207977ddc3dd1bd8a3145f07b4aa&file_type=json&observation_start=1995-01-01"
+  }
 }
