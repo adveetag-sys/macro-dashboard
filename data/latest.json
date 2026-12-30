@@ -20,9 +20,9 @@
   "date": "2026-07-01"
  },
  "fed": {
-  "label": "25 Dec 2026",
+  "label": "28 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-25"
+  "date": "2026-12-28"
  },
  "fedBs": {
   "label": "23 Dec 2026",
@@ -30,9 +30,9 @@
   "date": "2026-12-23"
  },
  "brent": {
-  "label": "29 Dec 2026",
+  "label": "30 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-29"
+  "date": "2026-12-30"
  },
  "us10": {
   "label": "29 Dec 2026",
@@ -40,19 +40,19 @@
   "date": "2026-12-29"
  },
  "in10y": {
-  "label": "29 Dec 2026",
+  "label": "30 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-29"
+  "date": "2026-12-30"
  },
  "gap": {
-  "label": "29 Dec 2026",
+  "label": "30 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-29"
+  "date": "2026-12-30"
  },
  "dxy": {
-  "label": "29 Dec 2026",
+  "label": "30 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-29"
+  "date": "2026-12-30"
  },
  "usRes": {
   "label": "23 Dec 2026",
@@ -70,9 +70,9 @@
   }
  },
  "inr": {
-  "label": "29 Dec 2026",
+  "label": "30 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-29"
+  "date": "2026-12-30"
  },
  "rbi": {
   "label": "Dec 2026",
@@ -90,9 +90,9 @@
   "date": "2026-12-18"
  },
  "inLiq": {
-  "label": "28 Dec 2026",
+  "label": "29 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-28"
+  "date": "2026-12-29"
  },
  "inGdp": {
   "label": "Jul 2026",
@@ -110,14 +110,14 @@
   "date": "2026-06-01"
  },
  "nifty": {
-  "label": "28 Dec 2026",
+  "label": "30 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-28"
+  "date": "2026-12-30"
  },
  "bank": {
-  "label": "28 Dec 2026",
+  "label": "30 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-28"
+  "date": "2026-12-30"
  },
  "sp": {
   "label": "29 Dec 2026",
@@ -130,23 +130,23 @@
   "date": "2026-12-29"
  },
  "gold": {
-  "label": "29 Dec 2026",
+  "label": "30 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-29"
+  "date": "2026-12-30"
  },
  "silver": {
-  "label": "29 Dec 2026",
+  "label": "30 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-29"
+  "date": "2026-12-30"
  },
  "vix": {
-  "label": "29 Dec 2026",
+  "label": "30 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-29"
+  "date": "2026-12-30"
  },
  "inVix": {
-  "label": "28 Dec 2026",
+  "label": "30 Dec 2026",
   "freq": "daily",
-  "date": "2026-12-28"
+  "date": "2026-12-30"
  }
 }
